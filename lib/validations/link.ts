@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const slugUnavailableMessage = "Slug indisponível.";
+
 export const customSlugSchema = z
   .string()
   .trim()

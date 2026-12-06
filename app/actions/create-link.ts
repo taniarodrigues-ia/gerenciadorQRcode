@@ -2,7 +2,11 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getAppBaseUrl } from "@/lib/utils";
-import { createLinkSchema, expiresAtToIso } from "@/lib/validations/link";
+import {
+  createLinkSchema,
+  expiresAtToIso,
+  slugUnavailableMessage,
+} from "@/lib/validations/link";
 
 export type CreateLinkState =
   | { status: "idle" }
@@ -77,9 +81,9 @@ export async function createLink(
     if (error?.code === "23505") {
       return {
         status: "error",
-        message: "Este slug já está em uso.",
+        message: slugUnavailableMessage,
         fieldErrors: {
-          customSlug: ["Escolha outro slug."],
+          customSlug: [slugUnavailableMessage],
         },
       };
     }

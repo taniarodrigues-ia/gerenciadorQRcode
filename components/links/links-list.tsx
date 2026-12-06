@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { CopyTextButton } from "@/components/links/copy-text-button";
 import {
   formatLinkDateTime,
-  getLinkExpirationStatus,
+  getExpirationDisplay,
 } from "@/lib/links/link-status";
 import type { LinkListItem } from "@/lib/links/list-links";
 import { cn } from "@/lib/utils";
@@ -12,110 +11,76 @@ type LinksListProps = {
   shortLinkPrefix: string;
 };
 
-function ExpirationBadge({ expiresAt }: { expiresAt: string | null }) {
-  const status = getLinkExpirationStatus(expiresAt);
-  if (status === "none") return null;
+const thClass =
+  "whitespace-nowrap px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-zinc-500";
+const tdClass =
+  "border-t border-zinc-100 px-4 py-3.5 align-middle text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-300";
 
-  const label =
-    status === "expired"
-      ? "Expirado"
-      : `Expira em ${formatLinkDateTime(expiresAt!)}`;
+function ExpirationPill({ expiresAt }: { expiresAt: string | null }) {
+  const { label, tone } = getExpirationDisplay(expiresAt);
 
   return (
     <span
       className={cn(
-        "inline-flex rounded-full px-2 py-0.5 text-xs font-medium",
-        status === "expired"
-          ? "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200"
-          : "bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-100",
+        "inline-flex max-w-[10rem] truncate rounded-full px-2.5 py-1 text-xs font-medium",
+        tone === "neutral" &&
+          "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
+        tone === "warning" &&
+          "bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100",
+        tone === "danger" &&
+          "bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-200",
       )}
+      title={label}
     >
       {label}
     </span>
   );
 }
 
-function LinkRow({
-  link,
-  shortLinkPrefix,
-}: {
-  link: LinkListItem;
-  shortLinkPrefix: string;
-}) {
-  const shortUrl = `${shortLinkPrefix}${link.slug}`;
-  const displayTitle = link.title?.trim() || link.slug;
+function TagsCell({ tags }: { tags: LinkListItem["tags"] }) {
+  if (tags.length === 0) {
+    return <span className="text-zinc-400 dark:text-zinc-500">—</span>;
+  }
 
   return (
-    <article className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/50 sm:p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
-              {displayTitle}
-            </h2>
-            <ExpirationBadge expiresAt={link.expiresAt} />
-          </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Criado em {formatLinkDateTime(link.createdAt)}
-          </p>
-        </div>
-      </div>
+    <span
+      className="block max-w-[8rem] truncate text-zinc-700 dark:text-zinc-300"
+      title={tags.map((tag) => tag.name).join(", ")}
+    >
+      {tags.map((tag) => tag.name).join(", ")}
+    </span>
+  );
+}
 
-      <dl className="mt-4 space-y-3 text-sm">
-        <div className="space-y-1">
-          <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            Link curto
-          </dt>
-          <dd className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-            <a
-              href={shortUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-w-0 break-all font-mono text-zinc-900 underline underline-offset-2 dark:text-zinc-100"
-            >
-              {shortUrl}
-            </a>
-            <CopyTextButton text={shortUrl} />
-          </dd>
-        </div>
-
-        <div className="space-y-1">
-          <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-            Destino
-          </dt>
-          <dd>
-            <a
-              href={link.destinationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="break-all text-zinc-700 underline underline-offset-2 dark:text-zinc-300"
-            >
-              {link.destinationUrl}
-            </a>
-          </dd>
-        </div>
-      </dl>
-
-      {link.tags.length > 0 ? (
-        <ul className="mt-4 flex flex-wrap gap-2" aria-label="Tags">
-          {link.tags.map((tag) => (
-            <li
-              key={tag.id}
-              className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-            >
-              {tag.name}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </article>
+function TruncatedLink({
+  href,
+  children,
+  className,
+}: {
+  href: string;
+  children: string;
+  className?: string;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "block max-w-[11rem] truncate text-zinc-600 underline-offset-2 hover:underline sm:max-w-[14rem] lg:max-w-[18rem] dark:text-zinc-400",
+        className,
+      )}
+      title={children}
+    >
+      {children}
+    </a>
   );
 }
 
 export function LinksList({ links, shortLinkPrefix }: LinksListProps) {
   if (links.length === 0) {
     return (
-      <section className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50/80 px-6 py-10 text-center dark:border-zinc-700 dark:bg-zinc-900/40">
+      <section className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-6 py-14 text-center dark:border-zinc-700 dark:bg-zinc-900/30">
         <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
           Nenhum link cadastrado ainda
         </p>
@@ -124,7 +89,7 @@ export function LinksList({ links, shortLinkPrefix }: LinksListProps) {
         </p>
         <Link
           href="/links/new"
-          className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
+          className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-zinc-900 px-5 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
         >
           Criar link
         </Link>
@@ -133,12 +98,85 @@ export function LinksList({ links, shortLinkPrefix }: LinksListProps) {
   }
 
   return (
-    <ul className="space-y-4">
-      {links.map((link) => (
-        <li key={link.id}>
-          <LinkRow link={link} shortLinkPrefix={shortLinkPrefix} />
-        </li>
-      ))}
-    </ul>
+    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+      <table className="w-full min-w-[880px] border-collapse">
+        <thead>
+          <tr className="bg-white dark:bg-zinc-900">
+            <th scope="col" className={thClass}>
+              Título
+            </th>
+            <th scope="col" className={thClass}>
+              Link curto
+            </th>
+            <th scope="col" className={thClass}>
+              Destino
+            </th>
+            <th scope="col" className={thClass}>
+              Tags
+            </th>
+            <th scope="col" className={thClass}>
+              Expiração
+            </th>
+            <th scope="col" className={cn(thClass, "pr-5")}>
+              Criado em
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {links.map((link) => {
+            const shortUrl = `${shortLinkPrefix}${link.slug}`;
+            const displayTitle = link.title?.trim() || link.slug;
+
+            return (
+              <tr
+                key={link.id}
+                className="bg-white transition-colors hover:bg-zinc-50/80 dark:bg-zinc-900 dark:hover:bg-zinc-800/40"
+              >
+                <td
+                  className={cn(
+                    tdClass,
+                    "font-semibold text-zinc-900 dark:text-zinc-100",
+                  )}
+                >
+                  <span
+                    className="block max-w-[10rem] truncate sm:max-w-[12rem]"
+                    title={displayTitle}
+                  >
+                    {displayTitle}
+                  </span>
+                </td>
+                <td className={tdClass}>
+                  <TruncatedLink
+                    href={shortUrl}
+                    className="font-mono text-[13px]"
+                  >
+                    {shortUrl}
+                  </TruncatedLink>
+                </td>
+                <td className={tdClass}>
+                  <TruncatedLink href={link.destinationUrl}>
+                    {link.destinationUrl}
+                  </TruncatedLink>
+                </td>
+                <td className={tdClass}>
+                  <TagsCell tags={link.tags} />
+                </td>
+                <td className={tdClass}>
+                  <ExpirationPill expiresAt={link.expiresAt} />
+                </td>
+                <td
+                  className={cn(
+                    tdClass,
+                    "whitespace-nowrap pr-5 text-zinc-600 dark:text-zinc-400",
+                  )}
+                >
+                  {formatLinkDateTime(link.createdAt)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }

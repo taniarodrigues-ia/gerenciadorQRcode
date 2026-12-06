@@ -1,5 +1,6 @@
 import { LinksPageShell } from "@/components/links/links-page-shell";
-import { listLinks } from "@/lib/links/list-links";
+import { listLinksPage } from "@/lib/links/list-links";
+import { parseLinksPageParam } from "@/lib/links/pagination";
 import { listTags } from "@/lib/tags/list-tags";
 import { getShortLinkPrefix } from "@/lib/utils";
 
@@ -11,19 +12,35 @@ export const metadata = {
 export default async function LinksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ criar?: string }>;
+  searchParams: Promise<{ criar?: string; page?: string; q?: string }>;
 }) {
   const params = await searchParams;
-  const [links, tags] = await Promise.all([listLinks(), listTags()]);
+  const page = parseLinksPageParam(params.page);
+  const searchQuery = params.q?.trim() ?? "";
+
+  const [linksPage, tags] = await Promise.all([
+    listLinksPage({ page, q: searchQuery }),
+    listTags(),
+  ]);
+
   const totalLabel =
-    links.length === 1 ? "1 link no total" : `${links.length} links no total`;
+    linksPage.totalCount === 1
+      ? "1 link no total"
+      : `${linksPage.totalCount} links no total`;
 
   return (
     <LinksPageShell
-      links={links}
+      links={linksPage.items}
       tags={tags}
       shortLinkPrefix={getShortLinkPrefix()}
       totalLabel={totalLabel}
+      pagination={{
+        page: linksPage.page,
+        pageSize: linksPage.pageSize,
+        totalCount: linksPage.totalCount,
+        totalPages: linksPage.totalPages,
+      }}
+      searchQuery={linksPage.searchQuery}
       defaultOpenCreate={params.criar === "1"}
     />
   );

@@ -1,10 +1,12 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { EditLinkButton } from "@/components/links/create-link-dialog";
+import { LinksPagination } from "@/components/links/links-pagination";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { linkRowMatchesQuery } from "@/lib/links/filter-link-rows";
+import { buildLinksListHref } from "@/lib/links/links-list-url";
 import {
   formatLinkDateTime,
   getExpirationDisplay,
@@ -16,6 +18,14 @@ type LinksListProps = {
   links: LinkListItem[];
   shortLinkPrefix: string;
   emptyAction?: ReactNode;
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalCount: number;
+    totalPages: number;
+  };
+  searchQuery: string;
+  openCreateDialog?: boolean;
 };
 
 /** Mesma grade no cabeçalho e nas linhas para alinhar colunas no desktop. */
@@ -103,23 +113,14 @@ function mapLinkRows(
 function LinksSearchBar({
   value,
   onChange,
-  totalCount,
-  visibleCount,
+  statusMessage,
 }: {
   value: string;
   onChange: (value: string) => void;
-  totalCount: number;
-  visibleCount: number;
+  statusMessage: string;
 }) {
   const inputId = useId();
   const statusId = useId();
-  const isFiltering = value.trim().length > 0;
-
-  const statusMessage = isFiltering
-    ? visibleCount === 0
-      ? "Nenhum link corresponde à busca."
-      : `Mostrando ${visibleCount} de ${totalCount} links.`
-    : `Busca em título, link curto, destino, tags, expiração e data de criação.`;
 
   return (
     <section className="mb-4 space-y-2" aria-label="Buscar links">
@@ -131,7 +132,7 @@ function LinksSearchBar({
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Ex.: google, vercel.app/r/, sem expiração, 06/12/2026"
+        placeholder="Ex.: google, tag, sem expiração, 06/12/2026"
         autoComplete="off"
         spellCheck={false}
         aria-describedby={statusId}
@@ -301,18 +302,63 @@ export function LinksList({
   links,
   shortLinkPrefix,
   emptyAction,
+  pagination,
+  searchQuery: committedSearchQuery,
+  openCreateDialog = false,
 }: LinksListProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const allRows = useMemo(
+  const router = useRouter();
+  const [draftSearchQuery, setDraftSearchQuery] =
+    useState(committedSearchQuery);
+
+  useEffect(() => {
+    const normalizedDraft = draftSearchQuery.trim();
+    const normalizedCommitted = committedSearchQuery.trim();
+    if (normalizedDraft === normalizedCommitted) return;
+
+    const timeoutId = window.setTimeout(() => {
+      router.replace(
+        buildLinksListHref({
+          page: 1,
+          q: normalizedDraft,
+          criar: openCreateDialog,
+        }),
+      );
+    }, 350);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [draftSearchQuery, committedSearchQuery, router, openCreateDialog]);
+
+  const rows = useMemo(
     () => mapLinkRows(links, shortLinkPrefix),
     [links, shortLinkPrefix],
   );
-  const filteredRows = useMemo(
-    () => allRows.filter((row) => linkRowMatchesQuery(row, searchQuery)),
-    [allRows, searchQuery],
+
+  const rangeStart =
+    pagination.totalCount === 0
+      ? 0
+      : (pagination.page - 1) * pagination.pageSize + 1;
+  const rangeEnd = Math.min(
+    pagination.page * pagination.pageSize,
+    pagination.totalCount,
   );
 
-  if (links.length === 0) {
+  const searchStatusMessage =
+    committedSearchQuery.trim().length > 0
+      ? pagination.totalCount === 0
+        ? "Nenhum link corresponde à busca."
+        : `Encontrados ${pagination.totalCount} links. Nesta página: ${rangeStart}–${rangeEnd}.`
+      : pagination.totalCount === 0
+        ? "Nenhum link cadastrado."
+        : `Mostrando ${rangeStart}–${rangeEnd} de ${pagination.totalCount} links (${pagination.totalPages} páginas). Busca no servidor: título, slug, destino, tags, data de criação (dd/mm/aaaa) e “sem expiração”.`;
+
+  const buildPageHref = (page: number) =>
+    buildLinksListHref({
+      page,
+      q: committedSearchQuery,
+      criar: openCreateDialog,
+    });
+
+  if (pagination.totalCount === 0 && !committedSearchQuery.trim()) {
     return (
       <section className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-6 py-14 text-center dark:border-zinc-700 dark:bg-zinc-900/30">
         <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
@@ -331,33 +377,36 @@ export function LinksList({
   return (
     <div className="min-w-0">
       <LinksSearchBar
-        value={searchQuery}
-        onChange={setSearchQuery}
-        totalCount={allRows.length}
-        visibleCount={filteredRows.length}
+        value={draftSearchQuery}
+        onChange={setDraftSearchQuery}
+        statusMessage={searchStatusMessage}
       />
 
-      {filteredRows.length === 0 ? (
+      {rows.length === 0 ? (
         <section className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900/30">
           <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
             Nenhum link encontrado
           </p>
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Não há resultados para &ldquo;{searchQuery.trim()}&rdquo;. Tente
-            outro termo ou limpe a busca.
+            Não há resultados para &ldquo;{committedSearchQuery.trim()}&rdquo;.
+            Tente outro termo ou limpe a busca.
           </p>
-          <button
-            type="button"
-            onClick={() => setSearchQuery("")}
-            className="mt-4 text-sm font-medium text-zinc-900 underline underline-offset-2 dark:text-zinc-100"
+          <a
+            href={buildLinksListHref({ criar: openCreateDialog })}
+            className="mt-4 inline-block text-sm font-medium text-zinc-900 underline underline-offset-2 dark:text-zinc-100"
           >
             Limpar busca
-          </button>
+          </a>
         </section>
       ) : (
         <>
-          <LinksMobileCards rows={filteredRows} />
-          <LinksDesktopTable rows={filteredRows} />
+          <LinksMobileCards rows={rows} />
+          <LinksDesktopTable rows={rows} />
+          <LinksPagination
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            buildPageHref={buildPageHref}
+          />
         </>
       )}
     </div>

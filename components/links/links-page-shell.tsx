@@ -19,6 +19,13 @@ type LinksPageShellProps = {
   tags: TagOption[];
   shortLinkPrefix: string;
   totalLabel: string;
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalCount: number;
+    totalPages: number;
+  };
+  searchQuery: string;
   defaultOpenCreate?: boolean;
 };
 
@@ -27,6 +34,8 @@ export function LinksPageShell({
   tags,
   shortLinkPrefix,
   totalLabel,
+  pagination,
+  searchQuery,
   defaultOpenCreate = false,
 }: LinksPageShellProps) {
   return (
@@ -76,9 +85,13 @@ export function LinksPageShell({
           </div>
 
           <LinksList
+            key={searchQuery}
             links={links}
             shortLinkPrefix={shortLinkPrefix}
             emptyAction={<CreateLinkButton />}
+            pagination={pagination}
+            searchQuery={searchQuery}
+            openCreateDialog={defaultOpenCreate}
           />
         </div>
       </div>

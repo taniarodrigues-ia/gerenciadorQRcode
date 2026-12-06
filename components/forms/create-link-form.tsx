@@ -133,12 +133,12 @@ export function CreateLinkForm() {
           <p className="mt-3 text-sm">
             Destino:{" "}
             <a
-              href={state.data.link.destination_url}
+              href={state.data.destinationUrl}
               className="underline underline-offset-2"
               target="_blank"
               rel="noopener noreferrer"
             >
-              {state.data.link.destination_url}
+              {state.data.destinationUrl}
             </a>
           </p>
         </section>

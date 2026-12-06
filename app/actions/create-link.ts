@@ -3,15 +3,14 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAppBaseUrl } from "@/lib/utils";
 import { createLinkSchema } from "@/lib/validations/link";
-import type { Link } from "@/types/database";
 
 export type CreateLinkState =
   | { status: "idle" }
   | {
       status: "success";
       data: {
-        link: Link;
         shortUrl: string;
+        destinationUrl: string;
       };
     }
   | {
@@ -60,7 +59,7 @@ export async function createLink(
           title,
           destination_url: destinationUrl,
         })
-        .select()
+        .select("slug, destination_url")
         .single();
 
     const { data: link, error } = await insertLink(customSlug);
@@ -87,8 +86,8 @@ export async function createLink(
     return {
       status: "success",
       data: {
-        link,
         shortUrl,
+        destinationUrl: link.destination_url,
       },
     };
   } catch (error) {

@@ -1,9 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Redireciona antes da renderização, sem executar nenhuma página.
+  // A raiz "/" não redireciona: app/page.tsx já mostra o formulário.
+  async redirects() {
+    return [
+      { source: "/links/novo", destination: "/links/new", permanent: true },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

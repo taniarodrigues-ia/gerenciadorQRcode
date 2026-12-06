@@ -3,7 +3,7 @@ import type { CreateLinkState } from "@/app/actions/create-link";
 
 export function notifyCreateLinkState(state: CreateLinkState) {
   if (state.status === "success") {
-    toast.success("Link criado com sucesso.");
+    toast.success("Cadastro concluído.");
     return;
   }
 
@@ -19,9 +19,7 @@ export function notifyCreateLinkState(state: CreateLinkState) {
   ].filter((message): message is string => Boolean(message));
 
   if (messages.length > 0) {
-    for (const message of messages) {
-      toast.error(message);
-    }
+    toast.error("Validação de campos.");
     return;
   }
 

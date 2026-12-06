@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { FieldCallout } from "@/components/ui/field-callout";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -209,9 +210,11 @@ export function TagMultiSelect({ tags, error }: TagMultiSelectProps) {
       </div>
 
       {error ? (
-        <p id={`${listId}-error`} className="text-sm text-red-600">
-          {error}
-        </p>
+        <FieldCallout
+          id={`${listId}-error`}
+          message={error}
+          className="max-w-md"
+        />
       ) : null}
     </div>
   );

@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Label } from "@/components/ui/label";
+import { FieldCallout } from "@/components/ui/field-callout";
+import { RequiredLabelHint } from "@/components/forms/required-label-hint";
+import { requiredFieldMessages } from "@/lib/required-field-messages";
 import { stripUrlSchemeForInput } from "@/lib/validations/link";
 import { cn } from "@/lib/utils";
 
@@ -14,23 +17,33 @@ const shellClassName =
 
 export function DestinationUrlField({ error }: DestinationUrlFieldProps) {
   const [host, setHost] = useState("");
+  const [localHint, setLocalHint] = useState<string | null>(null);
 
-  const describedBy = error
-    ? "destination-url-help destination-url-error"
+  const calloutMessage = error ?? localHint;
+  const describedBy = calloutMessage
+    ? "destination-url-help destination-url-callout"
     : "destination-url-help";
+
+  const shellClass = useMemo(
+    () =>
+      cn(
+        shellClassName,
+        calloutMessage &&
+          "border-red-500 focus-within:border-red-500 focus-within:ring-red-200/80",
+      ),
+    [calloutMessage],
+  );
 
   return (
     <div className="space-y-2">
-      <Label htmlFor="destinationUrl">URL de destino</Label>
+      <Label htmlFor="destinationUrl">
+        URL de destino
+        <RequiredLabelHint />
+      </Label>
 
       <input type="hidden" name="destinationUrl" value={host} />
 
-      <div
-        className={cn(
-          shellClassName,
-          error && "border-red-400 focus-within:ring-red-200",
-        )}
-      >
+      <div className={shellClass}>
         <span
           className="flex shrink-0 items-center border-r border-zinc-200 bg-zinc-50 px-3 font-medium text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
           aria-hidden
@@ -42,22 +55,38 @@ export function DestinationUrlField({ error }: DestinationUrlFieldProps) {
           type="text"
           inputMode="url"
           value={host}
-          onChange={(event) =>
-            setHost(stripUrlSchemeForInput(event.target.value))
-          }
+          onChange={(event) => {
+            setLocalHint(null);
+            setHost(stripUrlSchemeForInput(event.target.value));
+          }}
           onPaste={(event) => {
             event.preventDefault();
             const pasted = event.clipboardData.getData("text");
             setHost(stripUrlSchemeForInput(pasted));
           }}
+          onBlur={() => {
+            if (!host.trim()) {
+              setLocalHint(requiredFieldMessages.destinationUrl);
+              return;
+            }
+            setLocalHint(null);
+          }}
           placeholder="www.google.com"
           autoComplete="url"
           required
-          aria-invalid={Boolean(error)}
+          aria-invalid={Boolean(calloutMessage)}
           aria-describedby={describedBy}
           className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
         />
       </div>
+
+      {calloutMessage ? (
+        <FieldCallout
+          id="destination-url-callout"
+          message={calloutMessage}
+          className="max-w-md"
+        />
+      ) : null}
 
       <p
         id="destination-url-help"
@@ -69,12 +98,6 @@ export function DestinationUrlField({ error }: DestinationUrlFieldProps) {
         </span>{" "}
         é adicionado automaticamente.
       </p>
-
-      {error ? (
-        <p id="destination-url-error" className="text-sm text-red-600">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

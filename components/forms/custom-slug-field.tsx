@@ -12,7 +12,9 @@ import {
   SLUG_CHECK_DEBOUNCE_MS,
   type SlugCheckPayload,
 } from "@/lib/slug-check-client";
-import { toast } from "@/lib/toast";
+import { FieldCallout } from "@/components/ui/field-callout";
+import { RequiredLabelHint } from "@/components/forms/required-label-hint";
+import { requiredFieldMessages } from "@/lib/required-field-messages";
 import { cn, stripShortLinkPrefixForInput } from "@/lib/utils";
 
 type CustomSlugFieldProps = {
@@ -38,8 +40,9 @@ export function CustomSlugField({
   const [checkTrigger, setCheckTrigger] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const immediateCheckRef = useRef(false);
-  const lastSlugToastKey = useRef("");
+  const [requiredHint, setRequiredHint] = useState<string | null>(null);
   const statusId = useId();
+  const calloutId = useId();
 
   const parsedSlug = useMemo(() => customSlugSchema.safeParse(slug), [slug]);
   const isValidSlug = parsedSlug.success;
@@ -71,16 +74,36 @@ export function CustomSlugField({
   const showInvalid = Boolean(slug) && !isValidSlug && !showTaken;
 
   const statusMessage = (() => {
-    if (rateLimitMessage) return rateLimitMessage;
     if (showChecking) return "Verificando disponibilidade…";
     if (showAvailable) return "Slug disponível.";
-    if (showTaken) return slugUnavailableMessage;
-    if (showInvalid) return invalidMessage;
     return "";
   })();
 
+  const fieldCallout = useMemo(() => {
+    if (error) return { message: error, variant: "error" as const };
+    if (rateLimitMessage) {
+      return { message: rateLimitMessage, variant: "warning" as const };
+    }
+    if (showTaken) {
+      return { message: slugUnavailableMessage, variant: "error" as const };
+    }
+    if (showInvalid)
+      return { message: invalidMessage, variant: "error" as const };
+    if (requiredHint)
+      return { message: requiredHint, variant: "error" as const };
+    return null;
+  }, [
+    error,
+    rateLimitMessage,
+    showTaken,
+    showInvalid,
+    invalidMessage,
+    requiredHint,
+  ]);
+
   const describedByParts = [statusId];
-  if (!showTaken) describedByParts.unshift("custom-slug-help");
+  if (fieldCallout) describedByParts.unshift(calloutId);
+  if (!fieldCallout) describedByParts.unshift("custom-slug-help");
 
   function normalizeSlugInput(raw: string) {
     return stripShortLinkPrefixForInput(raw, shortLinkPrefix)
@@ -195,34 +218,12 @@ export function CustomSlugField({
     setCheckTrigger((current) => current + 1);
   }
 
-  useEffect(() => {
-    if (rateLimitMessage) {
-      const key = `rate:${rateLimitMessage}`;
-      if (lastSlugToastKey.current === key) return;
-      lastSlugToastKey.current = key;
-      toast.warning(rateLimitMessage);
-      return;
-    }
-
-    if (!resolvedSlugCheck || resolvedSlugCheck.status === "checking") return;
-
-    const key = `${resolvedSlugCheck.slug}:${resolvedSlugCheck.status}`;
-    if (lastSlugToastKey.current === key) return;
-    lastSlugToastKey.current = key;
-
-    if (resolvedSlugCheck.status === "available") {
-      toast.success("Slug disponível.");
-      return;
-    }
-
-    if (resolvedSlugCheck.status === "taken") {
-      toast.error(slugUnavailableMessage);
-    }
-  }, [rateLimitMessage, resolvedSlugCheck]);
-
   return (
     <div className="space-y-2">
-      <Label htmlFor="customSlug">Slug personalizado</Label>
+      <Label htmlFor="customSlug">
+        Slug personalizado
+        <RequiredLabelHint />
+      </Label>
 
       <div
         className={cn(
@@ -247,6 +248,7 @@ export function CustomSlugField({
           value={slug}
           onChange={(event) => {
             setRateLimitMessage("");
+            setRequiredHint(null);
             setSlug(normalizeSlugInput(event.target.value));
           }}
           onPaste={(event) => {
@@ -254,23 +256,39 @@ export function CustomSlugField({
             const pasted = event.clipboardData.getData("text");
             setSlug(normalizeSlugInput(pasted));
           }}
-          onBlur={() => requestSlugCheck(true)}
+          onBlur={() => {
+            if (!slug.trim()) {
+              setRequiredHint(requiredFieldMessages.customSlug);
+            } else {
+              setRequiredHint(null);
+            }
+            requestSlugCheck(true);
+          }}
           placeholder="primeiro-link"
           autoComplete="off"
           maxLength={32}
           spellCheck={false}
           required
-          aria-invalid={showTaken || Boolean(error)}
+          aria-invalid={Boolean(fieldCallout)}
           aria-describedby={describedByParts.join(" ")}
           className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
         />
       </div>
 
+      {fieldCallout ? (
+        <FieldCallout
+          id={calloutId}
+          message={fieldCallout.message}
+          variant={fieldCallout.variant}
+          className="max-w-md"
+        />
+      ) : null}
+
       <p
         id="custom-slug-help"
         className={cn(
           "text-sm text-zinc-500 dark:text-zinc-400",
-          showTaken && "hidden",
+          fieldCallout && "hidden",
         )}
       >
         Letras minúsculas, números e hífens. O link curto será{" "}
@@ -292,19 +310,10 @@ export function CustomSlugField({
           !statusMessage && "sr-only",
           showChecking && "text-zinc-500 dark:text-zinc-400",
           showAvailable && "text-emerald-700 dark:text-emerald-400",
-          showTaken && "font-medium text-red-600 dark:text-red-400",
-          showInvalid && "text-amber-700 dark:text-amber-400",
-          rateLimitMessage && "text-amber-700 dark:text-amber-400",
         )}
       >
         {statusMessage}
       </p>
-
-      {error && !showTaken ? (
-        <p id="custom-slug-error" className="text-sm text-red-600">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

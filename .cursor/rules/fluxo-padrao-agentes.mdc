@@ -1,0 +1,17 @@
+---
+description: Fluxo padrão branch → validação local → PR → produção (referência canônica)
+alwaysApply: true
+---
+
+# Fluxo padrão — agentes
+
+Siga **`docs/FLUXO-PADRAO-AGENTES.md`** (documento canônico deste repositório).
+
+Prioridade quando houver conflito:
+
+1. **`.cursor/rules/validacao-local-antes-producao.mdc`** — parar antes de push/PR/merge até ok da usuária.
+2. **`.cursor/rules/qr-links-workflow.mdc`** — GitHub, Vercel, Supabase deste projeto.
+3. **`docs/WORKFLOW.md`** — detalhes operacionais.
+4. Regra global do usuário `git-workflow-pr-producao.mdc`.
+
+Resumo: branch → implementar → **validação local pela usuária** → só então push → PR → merge (CI verde) → informar produção e migrations.

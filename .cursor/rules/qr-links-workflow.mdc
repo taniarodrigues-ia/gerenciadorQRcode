@@ -11,9 +11,9 @@ alwaysApply: true
 
 Ordem segura: código que usa coluna/tabela nova **no mesmo PR** que a migration; aplicar migration no remoto quando o PR for aprovado (ou já documentado se aplicada antes em dev).
 
-Documentação humana: `docs/WORKFLOW.md`.
+Documentação humana: `docs/WORKFLOW.md`. Fluxo canônico: `docs/FLUXO-PADRAO-AGENTES.md`.
 
 ## Agentes de IA
 
-- Seguir **`.cursor/rules/validacao-local-antes-producao.mdc`**: implementar → teste local → **aguardar ok da usuária** → só então push → PR → merge (checks verdes).
+- Seguir **`docs/FLUXO-PADRAO-AGENTES.md`** e **`.cursor/rules/validacao-local-antes-producao.mdc`**: implementar → teste local → **aguardar ok da usuária** → só então push → PR → merge (checks verdes).
 - Informar o que foi feito após publicação (link do PR, merge, URL de produção). Sem merge automático antes da validação local da usuária.

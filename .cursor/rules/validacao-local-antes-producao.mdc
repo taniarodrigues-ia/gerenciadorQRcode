@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Validação local antes de produção
 
-Esta regra **prevalece** sobre qualquer instrução genérica de “fazer merge assim que os checks passarem” ou “não ficar aguardando merge”.
+Esta regra **prevalece** sobre qualquer instrução genérica de “fazer merge assim que os checks passarem” ou “não ficar aguardando merge”. Fluxo completo: `docs/FLUXO-PADRAO-AGENTES.md`.
 
 A desenvolvedora valida a interface em **localhost** antes de qualquer publicação.
 

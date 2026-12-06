@@ -45,7 +45,10 @@ Scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`.
 
 ## Git, PR e produção
 
+**Leia primeiro:** [docs/FLUXO-PADRAO-AGENTES.md](docs/FLUXO-PADRAO-AGENTES.md) (fluxo padrão para qualquer ferramenta).
+
 - Produção: merge na `main` → deploy Vercel (`gerenciador-qr-code`).
 - Desenvolvimento: **branch + implementação + validação local pela usuária** (`npm run dev`); só depois do ok dela → PR → merge quando os checks passarem. Ver `.cursor/rules/validacao-local-antes-producao.mdc`.
 - Uma mudança lógica por PR; migrations novas em `supabase/migrations/`.
 - Detalhes: `docs/WORKFLOW.md` e `.cursor/rules/qr-links-workflow.mdc`.
+- Dados Supabase hoje: **todos os links são fictícios** (ambiente de teste até limpeza futura).

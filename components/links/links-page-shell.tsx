@@ -20,10 +20,17 @@ type LinksPageShellProps = {
   shortLinkPrefix: string;
   totalLabel: string;
   pagination: {
-    page: number;
+    page: number | null;
     pageSize: number;
     totalCount: number;
     totalPages: number;
+    paginationMode: "offset" | "cursor";
+    hasPrevPage: boolean;
+    hasNextPage: boolean;
+    pageCursors: {
+      first: { createdAt: string; id: string };
+      last: { createdAt: string; id: string };
+    } | null;
   };
   searchQuery: string;
   defaultOpenCreate?: boolean;

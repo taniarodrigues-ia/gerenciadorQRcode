@@ -1,5 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
-import { LINKS_PAGE_SIZE, getTotalPages } from "@/lib/links/pagination";
+import {
+  LINKS_PAGE_SIZE,
+  getTotalPages,
+  shouldUseCursorPagination,
+} from "@/lib/links/pagination";
+import {
+  type LinksPageCursor,
+  linksPageCursorFromItem,
+  postgrestKeysetAfterFilter,
+  postgrestKeysetBeforeFilter,
+} from "@/lib/links/pagination-cursor";
 import {
   extractCreatedAtDayRanges,
   postgrestCreatedAtDayClause,
@@ -24,10 +34,17 @@ export type LinkListItem = {
 export type ListLinksPageResult = {
   items: LinkListItem[];
   totalCount: number;
-  page: number;
+  page: number | null;
   pageSize: number;
   totalPages: number;
   searchQuery: string;
+  paginationMode: "offset" | "cursor";
+  hasPrevPage: boolean;
+  hasNextPage: boolean;
+  pageCursors: {
+    first: LinksPageCursor;
+    last: LinksPageCursor;
+  } | null;
 };
 
 type LinkTagsJoinRow = {
@@ -115,14 +132,30 @@ function buildSearchOrFilter(
   return parts.join(",");
 }
 
+function applySearchFilter<T extends { or: (filter: string) => T }>(
+  query: T,
+  orFilter: string | null,
+): T {
+  if (orFilter) {
+    return query.or(orFilter);
+  }
+  return query;
+}
+
 export async function listLinksPage(options?: {
   page?: number;
   pageSize?: number;
   q?: string;
+  after?: LinksPageCursor | null;
+  before?: LinksPageCursor | null;
 }): Promise<ListLinksPageResult> {
   const pageSize = options?.pageSize ?? LINKS_PAGE_SIZE;
   const requestedPage = options?.page ?? 1;
   const searchQuery = options?.q?.trim() ?? "";
+  const afterCursor = options?.after ?? null;
+  const beforeCursor = options?.before ?? null;
+  const cursorActive = Boolean(afterCursor ?? beforeCursor);
+  const fetchLimit = pageSize + 1;
 
   const supabase = await createClient();
 
@@ -132,23 +165,36 @@ export async function listLinksPage(options?: {
 
   const orFilter = buildSearchOrFilter(searchQuery, tagLinkIds);
 
-  const provisionalPage = Math.max(1, requestedPage);
-  const provisionalFrom = (provisionalPage - 1) * pageSize;
-  const provisionalTo = provisionalFrom + pageSize - 1;
-
   let countQuery = supabase
     .from("links")
     .select("id", { count: "exact", head: true });
 
-  let dataQuery = supabase
-    .from("links")
-    .select(linkSelect)
-    .order("created_at", { ascending: false })
-    .range(provisionalFrom, provisionalTo);
+  countQuery = applySearchFilter(countQuery, orFilter);
 
-  if (orFilter) {
-    countQuery = countQuery.or(orFilter);
-    dataQuery = dataQuery.or(orFilter);
+  let dataQuery = supabase.from("links").select(linkSelect);
+  dataQuery = applySearchFilter(dataQuery, orFilter);
+
+  if (afterCursor) {
+    dataQuery = dataQuery
+      .or(postgrestKeysetAfterFilter(afterCursor))
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(0, fetchLimit - 1);
+  } else if (beforeCursor) {
+    dataQuery = dataQuery
+      .or(postgrestKeysetBeforeFilter(beforeCursor))
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(0, fetchLimit - 1);
+  } else {
+    const provisionalPage = Math.max(1, requestedPage);
+    const provisionalFrom = (provisionalPage - 1) * pageSize;
+    const provisionalTo = provisionalFrom + fetchLimit - 1;
+
+    dataQuery = dataQuery
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(provisionalFrom, provisionalTo);
   }
 
   const [{ count, error: countError }, { data, error: dataError }] =
@@ -163,26 +209,72 @@ export async function listLinksPage(options?: {
 
   const totalCount = count ?? 0;
   const totalPages = getTotalPages(totalCount, pageSize);
-  const page = Math.min(Math.max(1, requestedPage), Math.max(1, totalPages));
+  const paginationMode = shouldUseCursorPagination(totalPages)
+    ? "cursor"
+    : "offset";
 
-  let items = mapLinkRows((data ?? []) as LinkQueryRow[]);
-  if (page !== provisionalPage && totalCount > 0) {
-    const from = (page - 1) * pageSize;
-    const to = from + pageSize - 1;
-    let refetchQuery = supabase
-      .from("links")
-      .select(linkSelect)
-      .order("created_at", { ascending: false })
-      .range(from, to);
-    if (orFilter) {
-      refetchQuery = refetchQuery.or(orFilter);
-    }
-    const { data: refetched, error: refetchError } = await refetchQuery;
-    if (refetchError) {
-      throw new Error(refetchError.message);
-    }
-    items = mapLinkRows((refetched ?? []) as LinkQueryRow[]);
+  let rows = (data ?? []) as LinkQueryRow[];
+  if (beforeCursor) {
+    rows = rows.toReversed();
   }
+
+  const hasNextPage = rows.length > pageSize;
+  rows = rows.slice(0, pageSize);
+  const items = mapLinkRows(rows);
+
+  let page: number | null = null;
+  if (!cursorActive) {
+    const provisionalPage = Math.max(1, requestedPage);
+    page = Math.min(provisionalPage, Math.max(1, totalPages));
+    if (page !== provisionalPage && totalCount > 0) {
+      const from = (page - 1) * pageSize;
+      let refetchQuery = supabase
+        .from("links")
+        .select(linkSelect)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(from, from + pageSize - 1);
+      refetchQuery = applySearchFilter(refetchQuery, orFilter);
+      const { data: refetched, error: refetchError } = await refetchQuery;
+      if (refetchError) {
+        throw new Error(refetchError.message);
+      }
+      rows = (refetched ?? []) as LinkQueryRow[];
+      const refetchedItems = mapLinkRows(rows);
+      const refetchedCursors =
+        refetchedItems.length > 0
+          ? {
+              first: linksPageCursorFromItem(refetchedItems[0]!),
+              last: linksPageCursorFromItem(
+                refetchedItems[refetchedItems.length - 1]!,
+              ),
+            }
+          : null;
+
+      return {
+        items: refetchedItems,
+        totalCount,
+        page,
+        pageSize,
+        totalPages,
+        searchQuery,
+        paginationMode,
+        hasPrevPage: page > 1,
+        hasNextPage: page < totalPages,
+        pageCursors: refetchedCursors,
+      };
+    }
+  }
+
+  const pageCursors =
+    items.length > 0
+      ? {
+          first: linksPageCursorFromItem(items[0]!),
+          last: linksPageCursorFromItem(items[items.length - 1]!),
+        }
+      : null;
+
+  const hasPrevPage = cursorActive ? true : page !== null && page > 1;
 
   return {
     items,
@@ -191,6 +283,10 @@ export async function listLinksPage(options?: {
     pageSize,
     totalPages,
     searchQuery,
+    paginationMode,
+    hasPrevPage,
+    hasNextPage,
+    pageCursors,
   };
 }
 

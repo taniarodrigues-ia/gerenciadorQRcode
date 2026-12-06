@@ -33,6 +33,20 @@ Cada listagem faz até **3** idas à rede: tags (se há `q`), contagem e dados (
 
 **Depois:** `Promise.all` entre contagem e dados em `listLinksPage` → mediana ~0,28–0,59 s (script `node --env-file=.env.local scripts/benchmark-search.mjs`, rede até `us-east-1`).
 
+## Índices (migration `20251206153000_links_search_indexes.sql`)
+
+- `pg_trgm` + GIN em `title`, `slug`, `destination_url` e `tags.name` (busca `ILIKE '%…%'`).
+- `(created_at DESC, id DESC)` para ordenação estável e keyset.
+- Parcial `expires_at IS NULL` para “sem expiração”.
+
+Aplicar no remoto após merge: `supabase db push` ou SQL Editor.
+
+## Paginação em grande volume
+
+- Páginas **1–40**: offset (`?page=`).
+- **> 40 páginas** no total: numeração limitada; **Próxima/Anterior** usam cursor (`?after=` / `?before=` encodable) para evitar `OFFSET` enorme.
+- Ordenação com desempate em `id` para cursores estáveis.
+
 ## Reexecutar medição
 
 ```bash

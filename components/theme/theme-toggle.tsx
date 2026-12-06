@@ -1,6 +1,7 @@
 "use client";
 
 import { useTheme } from "@/components/theme/theme-provider";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 function SunIcon({ className }: { className?: string }) {
@@ -45,7 +46,10 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
   return (
     <button
       type="button"
-      onClick={toggleTheme}
+      onClick={() => {
+        toggleTheme();
+        toast.info(isDark ? "Modo claro ativado." : "Modo escuro ativado.");
+      }}
       className={cn(
         "inline-flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:focus-visible:ring-zinc-100/15",
         className,

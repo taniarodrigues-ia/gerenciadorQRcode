@@ -1,7 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { createLink, type CreateLinkState } from "@/app/actions/create-link";
+import { notifyCreateLinkState } from "@/lib/create-link-toast";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,6 +37,32 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
       state.fieldErrors?.tagIds ||
       state.fieldErrors?.expiresAt,
     );
+
+  const lastNotifiedKey = useRef("idle");
+  const wasPending = useRef(false);
+
+  useEffect(() => {
+    if (isPending && !wasPending.current) {
+      toast.info("Salvando link…");
+    }
+    wasPending.current = isPending;
+  }, [isPending]);
+
+  useEffect(() => {
+    if (state.status === "idle") {
+      lastNotifiedKey.current = "idle";
+      return;
+    }
+
+    const key =
+      state.status === "success"
+        ? `success:${state.data.shortUrl}`
+        : `error:${state.message}:${JSON.stringify(state.fieldErrors ?? {})}`;
+
+    if (lastNotifiedKey.current === key) return;
+    lastNotifiedKey.current = key;
+    notifyCreateLinkState(state);
+  }, [state]);
 
   return (
     <div className="space-y-8">

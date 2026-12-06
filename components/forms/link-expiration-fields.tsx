@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { DatetimePickerField } from "@/components/forms/datetime-picker-field";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 type LinkExpirationFieldsProps = {
@@ -37,8 +38,11 @@ export function LinkExpirationFields({ error }: LinkExpirationFieldsProps) {
           onClick={() => {
             setEnabled((current) => {
               const next = !current;
-              if (!next) {
+              if (next) {
+                toast.info("Expiração ativada. Defina data e hora.");
+              } else {
                 setExpiresAt(null);
+                toast.info("Expiração desativada.");
               }
               return next;
             });

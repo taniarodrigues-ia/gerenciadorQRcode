@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Label } from "@/components/ui/label";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 export type TagOption = {
@@ -81,15 +82,22 @@ export function TagMultiSelect({ tags, error }: TagMultiSelectProps) {
   }, [open]);
 
   function toggleTag(id: string) {
-    setSelectedIds((current) =>
-      current.includes(id)
-        ? current.filter((value) => value !== id)
-        : [...current, id],
-    );
+    const tag = tags.find((item) => item.id === id);
+    setSelectedIds((current) => {
+      const isSelected = current.includes(id);
+      if (isSelected) {
+        toast.info(`Tag "${tag?.name ?? "Tag"}" removida.`);
+        return current.filter((value) => value !== id);
+      }
+      toast.info(`Tag "${tag?.name ?? "Tag"}" adicionada.`);
+      return [...current, id];
+    });
   }
 
   function removeTag(id: string) {
+    const tag = tags.find((item) => item.id === id);
     setSelectedIds((current) => current.filter((value) => value !== id));
+    toast.info(`Tag "${tag?.name ?? "Tag"}" removida.`);
   }
 
   return (

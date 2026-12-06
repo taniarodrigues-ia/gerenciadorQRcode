@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ThemeScript } from "@/components/theme/theme-script";
+import { ToastViewport } from "@/components/ui/toast-viewport";
 import "./globals.css";
 
 // Só aparece no link curto exibido depois de salvar, então não precisa
@@ -28,7 +29,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeScript />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {children}
+          <ToastViewport />
+        </ThemeProvider>
       </body>
     </html>
   );

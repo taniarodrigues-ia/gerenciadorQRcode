@@ -2,7 +2,10 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Label } from "@/components/ui/label";
-import { customSlugSchema } from "@/lib/validations/link";
+import {
+  customSlugSchema,
+  slugUnavailableMessage,
+} from "@/lib/validations/link";
 import { cn, stripShortLinkPrefixForInput } from "@/lib/utils";
 
 type CustomSlugFieldProps = {
@@ -39,24 +42,28 @@ export function CustomSlugField({
   const asyncForCurrentSlug =
     validatedSlug && asyncCheck?.slug === validatedSlug ? asyncCheck : null;
 
-  const serverShowsError = Boolean(error);
-  const showTaken = serverShowsError || asyncForCurrentSlug?.status === "taken";
+  const serverShowsUnavailable =
+    error === slugUnavailableMessage ||
+    error === "Escolha outro slug." ||
+    error === "Este slug já está em uso.";
+  const showTaken =
+    serverShowsUnavailable || asyncForCurrentSlug?.status === "taken";
   const showAvailable = asyncForCurrentSlug?.status === "available";
   const showChecking =
     Boolean(validatedSlug) &&
     (!asyncForCurrentSlug || asyncForCurrentSlug.status === "checking");
-  const showInvalid = Boolean(slug) && !isValidSlug && !serverShowsError;
+  const showInvalid = Boolean(slug) && !isValidSlug && !showTaken;
 
   const statusMessage = (() => {
     if (showChecking) return "Verificando disponibilidade…";
     if (showAvailable) return "Slug disponível.";
-    if (showTaken && !error) return "Este slug já está em uso.";
+    if (showTaken) return slugUnavailableMessage;
     if (showInvalid) return invalidMessage;
     return "";
   })();
 
-  const describedByParts = ["custom-slug-help", statusId];
-  if (error) describedByParts.push("custom-slug-error");
+  const describedByParts = [statusId];
+  if (!showTaken) describedByParts.unshift("custom-slug-help");
 
   function normalizeSlugInput(raw: string) {
     return stripShortLinkPrefixForInput(raw, shortLinkPrefix)
@@ -78,8 +85,8 @@ export function CustomSlugField({
       return;
     }
 
-    if (asyncForCurrentSlug?.status === "taken") {
-      input.setCustomValidity("Este slug já está em uso.");
+    if (asyncForCurrentSlug?.status === "taken" || serverShowsUnavailable) {
+      input.setCustomValidity(slugUnavailableMessage);
       return;
     }
 
@@ -89,7 +96,13 @@ export function CustomSlugField({
     }
 
     input.setCustomValidity("Verificando disponibilidade do slug…");
-  }, [slug, isValidSlug, invalidMessage, asyncForCurrentSlug?.status]);
+  }, [
+    slug,
+    isValidSlug,
+    invalidMessage,
+    asyncForCurrentSlug?.status,
+    serverShowsUnavailable,
+  ]);
 
   useEffect(() => {
     if (!validatedSlug) return;
@@ -150,10 +163,10 @@ export function CustomSlugField({
       <div
         className={cn(
           shellClassName,
-          showTaken && "border-red-400 focus-within:ring-red-200",
+          showTaken &&
+            "border-red-500 focus-within:border-red-500 focus-within:ring-red-200/80 dark:border-red-500",
           showAvailable &&
             "border-emerald-400 focus-within:ring-emerald-200/80",
-          error && "border-red-400 focus-within:ring-red-200",
         )}
       >
         <span
@@ -187,7 +200,10 @@ export function CustomSlugField({
 
       <p
         id="custom-slug-help"
-        className="text-sm text-zinc-500 dark:text-zinc-400"
+        className={cn(
+          "text-sm text-zinc-500 dark:text-zinc-400",
+          showTaken && "hidden",
+        )}
       >
         Letras minúsculas, números e hífens. O link curto será{" "}
         <span className="break-all font-mono text-zinc-600 dark:text-zinc-300">
@@ -204,18 +220,18 @@ export function CustomSlugField({
         role="status"
         aria-live="polite"
         className={cn(
-          "min-h-5 text-sm",
+          "text-sm",
           !statusMessage && "sr-only",
           showChecking && "text-zinc-500 dark:text-zinc-400",
           showAvailable && "text-emerald-700 dark:text-emerald-400",
-          showTaken && "text-red-600",
+          showTaken && "font-medium text-red-600 dark:text-red-400",
           showInvalid && "text-amber-700 dark:text-amber-400",
         )}
       >
         {statusMessage}
       </p>
 
-      {error ? (
+      {error && !showTaken ? (
         <p id="custom-slug-error" className="text-sm text-red-600">
           {error}
         </p>

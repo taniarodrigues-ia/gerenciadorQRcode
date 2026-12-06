@@ -20,17 +20,34 @@ export function stripUrlSchemeForInput(value: string): string {
   return value.trim().replace(/^https?:\/\//i, "");
 }
 
-/** Valor editável no campo (sem `https://` nem `www.`). */
+/** Valor editável no campo (sem `https://`). */
 export function stripDestinationUrlForInput(value: string): string {
-  return stripUrlSchemeForInput(value).replace(/^www\./i, "");
+  return stripUrlSchemeForInput(value);
+}
+
+/** `*.vercel.app` cobre `projeto.vercel.app`, não `www.projeto.vercel.app`. */
+function fixVercelPreviewHostname(hostname: string): string {
+  if (/^www\.[a-z0-9-]+\.vercel\.app$/i.test(hostname)) {
+    return hostname.replace(/^www\./i, "");
+  }
+  return hostname;
 }
 
 function normalizeDestinationUrl(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return trimmed;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  const hostAndPath = trimmed.replace(/^www\./i, "");
-  return `https://www.${hostAndPath}`;
+
+  const withScheme = /^https?:\/\//i.test(trimmed)
+    ? trimmed.replace(/^http:\/\//i, "https://")
+    : `https://${trimmed}`;
+
+  try {
+    const parsed = new URL(withScheme);
+    parsed.hostname = fixVercelPreviewHostname(parsed.hostname);
+    return parsed.toString();
+  } catch {
+    return withScheme;
+  }
 }
 
 export const createLinkSchema = z

@@ -1,4 +1,7 @@
-import Link from "next/link";
+"use client";
+
+import type { ReactNode } from "react";
+import { EditLinkButton } from "@/components/links/create-link-dialog";
 import {
   formatLinkDateTime,
   getExpirationDisplay,
@@ -9,6 +12,7 @@ import { cn } from "@/lib/utils";
 type LinksListProps = {
   links: LinkListItem[];
   shortLinkPrefix: string;
+  emptyAction?: ReactNode;
 };
 
 const thClass =
@@ -77,7 +81,24 @@ function TruncatedLink({
   );
 }
 
-export function LinksList({ links, shortLinkPrefix }: LinksListProps) {
+function ShortLinkCell({ href, shortUrl }: { href: string; shortUrl: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-block whitespace-nowrap font-mono text-[13px] text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400"
+    >
+      {shortUrl}
+    </a>
+  );
+}
+
+export function LinksList({
+  links,
+  shortLinkPrefix,
+  emptyAction,
+}: LinksListProps) {
   if (links.length === 0) {
     return (
       <section className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-6 py-14 text-center dark:border-zinc-700 dark:bg-zinc-900/30">
@@ -87,25 +108,25 @@ export function LinksList({ links, shortLinkPrefix }: LinksListProps) {
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
           Crie o primeiro link curto para usar no QR Code.
         </p>
-        <Link
-          href="/links/new"
-          className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-zinc-900 px-5 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
-        >
-          Criar link
-        </Link>
+        {emptyAction ? (
+          <div className="mt-6 flex justify-center">{emptyAction}</div>
+        ) : null}
       </section>
     );
   }
 
   return (
     <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-      <table className="w-full min-w-[880px] border-collapse">
+      <table className="w-full min-w-[960px] border-collapse">
         <thead>
           <tr className="bg-white dark:bg-zinc-900">
             <th scope="col" className={thClass}>
               Título
             </th>
-            <th scope="col" className={thClass}>
+            <th
+              scope="col"
+              className={cn(thClass, "min-w-[22rem] whitespace-nowrap")}
+            >
               Link curto
             </th>
             <th scope="col" className={thClass}>
@@ -117,8 +138,11 @@ export function LinksList({ links, shortLinkPrefix }: LinksListProps) {
             <th scope="col" className={thClass}>
               Expiração
             </th>
-            <th scope="col" className={cn(thClass, "pr-5")}>
+            <th scope="col" className={thClass}>
               Criado em
+            </th>
+            <th scope="col" className={cn(thClass, "pr-5 text-right")}>
+              Ações
             </th>
           </tr>
         </thead>
@@ -145,13 +169,8 @@ export function LinksList({ links, shortLinkPrefix }: LinksListProps) {
                     {displayTitle}
                   </span>
                 </td>
-                <td className={tdClass}>
-                  <TruncatedLink
-                    href={shortUrl}
-                    className="font-mono text-[13px]"
-                  >
-                    {shortUrl}
-                  </TruncatedLink>
+                <td className={cn(tdClass, "min-w-[22rem]")}>
+                  <ShortLinkCell href={shortUrl} shortUrl={shortUrl} />
                 </td>
                 <td className={tdClass}>
                   <TruncatedLink href={link.destinationUrl}>
@@ -167,10 +186,13 @@ export function LinksList({ links, shortLinkPrefix }: LinksListProps) {
                 <td
                   className={cn(
                     tdClass,
-                    "whitespace-nowrap pr-5 text-zinc-600 dark:text-zinc-400",
+                    "whitespace-nowrap text-zinc-600 dark:text-zinc-400",
                   )}
                 >
                   {formatLinkDateTime(link.createdAt)}
+                </td>
+                <td className={cn(tdClass, "pr-5 text-right")}>
+                  <EditLinkButton link={link} />
                 </td>
               </tr>
             );

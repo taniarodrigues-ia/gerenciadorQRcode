@@ -7,11 +7,17 @@ import { cn } from "@/lib/utils";
 
 type LinkExpirationFieldsProps = {
   error?: string;
+  defaultExpiresAt?: string | null;
 };
 
-export function LinkExpirationFields({ error }: LinkExpirationFieldsProps) {
-  const [enabled, setEnabled] = useState(false);
-  const [expiresAt, setExpiresAt] = useState<Date | null>(null);
+export function LinkExpirationFields({
+  error,
+  defaultExpiresAt = null,
+}: LinkExpirationFieldsProps) {
+  const [enabled, setEnabled] = useState(Boolean(defaultExpiresAt));
+  const [expiresAt, setExpiresAt] = useState<Date | null>(() =>
+    defaultExpiresAt ? new Date(defaultExpiresAt) : null,
+  );
 
   const minDateTime = useMemo(() => {
     const next = new Date();

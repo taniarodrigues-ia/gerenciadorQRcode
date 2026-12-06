@@ -103,3 +103,5 @@ export function expiresAtToIso(value: string): string {
 }
 
 export type CreateLinkInput = z.infer<typeof createLinkSchema>;
+
+export const linkIdSchema = z.string().uuid("Link inválido.");

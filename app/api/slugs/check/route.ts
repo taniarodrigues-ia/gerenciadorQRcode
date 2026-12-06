@@ -7,6 +7,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("slug") ?? "";
+  const excludeLinkId =
+    request.nextUrl.searchParams.get("excludeLinkId") ?? undefined;
 
   if (!slug.trim()) {
     return NextResponse.json({
@@ -37,7 +39,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await checkSlugAvailability(slug);
+    const result = await checkSlugAvailability(slug, { excludeLinkId });
 
     if (result.status === "invalid") {
       return NextResponse.json({

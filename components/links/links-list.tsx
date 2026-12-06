@@ -1,7 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { EditLinkButton } from "@/components/links/create-link-dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { linkRowMatchesQuery } from "@/lib/links/filter-link-rows";
 import {
   formatLinkDateTime,
   getExpirationDisplay,
@@ -95,6 +98,55 @@ function mapLinkRows(
     shortUrl: `${shortLinkPrefix}${link.slug}`,
     displayTitle: link.title?.trim() || link.slug,
   }));
+}
+
+function LinksSearchBar({
+  value,
+  onChange,
+  totalCount,
+  visibleCount,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  totalCount: number;
+  visibleCount: number;
+}) {
+  const inputId = useId();
+  const statusId = useId();
+  const isFiltering = value.trim().length > 0;
+
+  const statusMessage = isFiltering
+    ? visibleCount === 0
+      ? "Nenhum link corresponde à busca."
+      : `Mostrando ${visibleCount} de ${totalCount} links.`
+    : `Busca em título, link curto, destino, tags, expiração e data de criação.`;
+
+  return (
+    <section className="mb-4 space-y-2" aria-label="Buscar links">
+      <Label htmlFor={inputId} className="text-sm font-medium text-zinc-800">
+        Buscar
+      </Label>
+      <Input
+        id={inputId}
+        type="search"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder="Ex.: google, vercel.app/r/, sem expiração, 06/12/2026"
+        autoComplete="off"
+        spellCheck={false}
+        aria-describedby={statusId}
+        className="max-w-xl"
+      />
+      <p
+        id={statusId}
+        role="status"
+        aria-live="polite"
+        className="text-sm text-zinc-500 dark:text-zinc-400"
+      >
+        {statusMessage}
+      </p>
+    </section>
+  );
 }
 
 function LinksMobileCards({ rows }: { rows: LinkRowModel[] }) {
@@ -250,6 +302,16 @@ export function LinksList({
   shortLinkPrefix,
   emptyAction,
 }: LinksListProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const allRows = useMemo(
+    () => mapLinkRows(links, shortLinkPrefix),
+    [links, shortLinkPrefix],
+  );
+  const filteredRows = useMemo(
+    () => allRows.filter((row) => linkRowMatchesQuery(row, searchQuery)),
+    [allRows, searchQuery],
+  );
+
   if (links.length === 0) {
     return (
       <section className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-6 py-14 text-center dark:border-zinc-700 dark:bg-zinc-900/30">
@@ -266,12 +328,38 @@ export function LinksList({
     );
   }
 
-  const rows = mapLinkRows(links, shortLinkPrefix);
-
   return (
     <div className="min-w-0">
-      <LinksMobileCards rows={rows} />
-      <LinksDesktopTable rows={rows} />
+      <LinksSearchBar
+        value={searchQuery}
+        onChange={setSearchQuery}
+        totalCount={allRows.length}
+        visibleCount={filteredRows.length}
+      />
+
+      {filteredRows.length === 0 ? (
+        <section className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900/30">
+          <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+            Nenhum link encontrado
+          </p>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            Não há resultados para &ldquo;{searchQuery.trim()}&rdquo;. Tente
+            outro termo ou limpe a busca.
+          </p>
+          <button
+            type="button"
+            onClick={() => setSearchQuery("")}
+            className="mt-4 text-sm font-medium text-zinc-900 underline underline-offset-2 dark:text-zinc-100"
+          >
+            Limpar busca
+          </button>
+        </section>
+      ) : (
+        <>
+          <LinksMobileCards rows={filteredRows} />
+          <LinksDesktopTable rows={filteredRows} />
+        </>
+      )}
     </div>
   );
 }

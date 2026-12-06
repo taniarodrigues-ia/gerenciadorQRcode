@@ -12,24 +12,52 @@ export type ToastItem = ToastInput & {
   variant: ToastVariant;
 };
 
-type ToastListener = (toast: ToastItem) => void;
+type ToastDisplayListener = (toast: ToastItem | null) => void;
 
-const listeners = new Set<ToastListener>();
+const displayListeners = new Set<ToastDisplayListener>();
+const queue: ToastItem[] = [];
+let isProcessing = false;
+let hideTimer: ReturnType<typeof setTimeout> | null = null;
 
-export function subscribeToasts(listener: ToastListener) {
-  listeners.add(listener);
+export function subscribeToastDisplay(listener: ToastDisplayListener) {
+  displayListeners.add(listener);
   return () => {
-    listeners.delete(listener);
+    displayListeners.delete(listener);
   };
 }
 
+function notifyDisplay(toast: ToastItem | null) {
+  displayListeners.forEach((listener) => listener(toast));
+}
+
+function processQueue() {
+  if (isProcessing || queue.length === 0) return;
+
+  isProcessing = true;
+  const next = queue.shift();
+  if (!next) {
+    isProcessing = false;
+    return;
+  }
+
+  notifyDisplay(next);
+
+  if (hideTimer) clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
+    notifyDisplay(null);
+    isProcessing = false;
+    processQueue();
+  }, TOAST_DURATION_MS);
+}
+
 function emitToast(input: ToastInput) {
-  const toast: ToastItem = {
+  const item: ToastItem = {
     id: crypto.randomUUID(),
     message: input.message,
     variant: input.variant ?? "info",
   };
-  listeners.forEach((listener) => listener(toast));
+  queue.push(item);
+  processQueue();
 }
 
 export const toast = {

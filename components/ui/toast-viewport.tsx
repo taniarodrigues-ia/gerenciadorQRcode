@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  TOAST_DURATION_MS,
-  subscribeToasts,
-  type ToastItem,
-} from "@/lib/toast";
+import { subscribeToastDisplay, type ToastItem } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
 
@@ -19,38 +15,29 @@ const variantClasses: Record<ToastItem["variant"], string> = {
 };
 
 export function ToastViewport() {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [activeToast, setActiveToast] = useState<ToastItem | null>(null);
 
   useEffect(() => {
-    return subscribeToasts((toast) => {
-      setToasts((current) => [...current, toast]);
-
-      window.setTimeout(() => {
-        setToasts((current) => current.filter((item) => item.id !== toast.id));
-      }, TOAST_DURATION_MS);
-    });
+    return subscribeToastDisplay(setActiveToast);
   }, []);
 
-  if (toasts.length === 0) return null;
+  if (!activeToast) return null;
 
   return (
     <div
-      className="pointer-events-none fixed top-16 right-4 z-[100] flex w-[min(100vw-2rem,22rem)] flex-col gap-2 sm:top-4"
+      className="pointer-events-none fixed top-16 right-4 z-[100] w-[min(100vw-2rem,22rem)] sm:top-4"
       aria-live="polite"
       aria-relevant="additions"
     >
-      {toasts.map((item) => (
-        <div
-          key={item.id}
-          role="status"
-          className={cn(
-            "pointer-events-auto rounded-xl border px-4 py-3 text-sm shadow-lg",
-            variantClasses[item.variant],
-          )}
-        >
-          {item.message}
-        </div>
-      ))}
+      <div
+        role="status"
+        className={cn(
+          "pointer-events-auto rounded-xl border px-4 py-3 text-sm shadow-lg",
+          variantClasses[activeToast.variant],
+        )}
+      >
+        {activeToast.message}
+      </div>
     </div>
   );
 }

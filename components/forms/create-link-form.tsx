@@ -5,6 +5,7 @@ import { createLink, type CreateLinkState } from "@/app/actions/create-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DestinationUrlField } from "@/components/forms/destination-url-field";
 import { LinkExpirationFields } from "@/components/forms/link-expiration-fields";
 import {
   TagMultiSelect,
@@ -61,32 +62,13 @@ export function CreateLinkForm({ tags }: CreateLinkFormProps) {
           ) : null}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="destinationUrl">URL de destino</Label>
-          <Input
-            id="destinationUrl"
-            name="destinationUrl"
-            type="text"
-            inputMode="url"
-            placeholder="www.google.com"
-            autoComplete="url"
-            required
-            aria-invalid={Boolean(
-              state.status === "error" && state.fieldErrors?.destinationUrl,
-            )}
-            aria-describedby={
-              state.status === "error" && state.fieldErrors?.destinationUrl
-                ? "destination-url-error"
-                : undefined
-            }
-          />
-          {state.status === "error" &&
-          state.fieldErrors?.destinationUrl?.[0] ? (
-            <p id="destination-url-error" className="text-sm text-red-600">
-              {state.fieldErrors.destinationUrl[0]}
-            </p>
-          ) : null}
-        </div>
+        <DestinationUrlField
+          error={
+            state.status === "error"
+              ? state.fieldErrors?.destinationUrl?.[0]
+              : undefined
+          }
+        />
 
         <div className="space-y-2">
           <Label htmlFor="customSlug">Slug personalizado</Label>

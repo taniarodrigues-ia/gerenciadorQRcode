@@ -1,4 +1,8 @@
 import { checkSlugAvailability } from "@/lib/slug-availability";
+import {
+  consumeSlugCheckRateLimit,
+  getClientIp,
+} from "@/lib/slug-check-rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
@@ -10,6 +14,26 @@ export async function GET(request: NextRequest) {
       error: { message: "Informe o slug." },
       meta: null,
     });
+  }
+
+  const clientIp = getClientIp(request);
+  const rate = consumeSlugCheckRateLimit(clientIp);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        data: null,
+        error: {
+          message: "Muitas verificações em pouco tempo. Aguarde um momento.",
+        },
+        meta: { retryAfterSec: rate.retryAfterSec },
+      },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rate.retryAfterSec),
+        },
+      },
+    );
   }
 
   try {
@@ -29,7 +53,7 @@ export async function GET(request: NextRequest) {
         reason: result.status,
       },
       error: null,
-      meta: null,
+      meta: { cached: false },
     });
   } catch (err) {
     const message =

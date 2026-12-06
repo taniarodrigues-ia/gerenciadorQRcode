@@ -46,6 +46,6 @@ Scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`.
 ## Git, PR e produção
 
 - Produção: merge na `main` → deploy Vercel (`gerenciador-qr-code`).
-- Desenvolvimento: **branch + PR + Preview** antes do merge; não commitar features direto na `main`.
+- Desenvolvimento: **branch + PR + validação** (preview ou local); o agente faz o **merge** quando os checks passarem — não deixar parado “aguardando merge” da usuária, salvo pedido explícito.
 - Uma mudança lógica por PR; migrations novas em `supabase/migrations/`.
 - Detalhes: `docs/WORKFLOW.md` e `.cursor/rules/qr-links-workflow.mdc`.

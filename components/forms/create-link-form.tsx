@@ -18,6 +18,7 @@ import {
   TagMultiSelect,
   type TagOption,
 } from "@/components/forms/tag-multi-select";
+import { LinkQrCode } from "@/components/links/link-qr-code";
 import { FieldCallout } from "@/components/ui/field-callout";
 import { requiredFieldMessages } from "@/lib/required-field-messages";
 import { cn } from "@/lib/utils";
@@ -261,14 +262,22 @@ export function CreateLinkForm({
           className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-100"
         >
           <h2 className="text-base font-semibold">Link criado</h2>
-          <p className="mt-1 text-sm text-emerald-900/80">
-            Use o endereço abaixo no QR Code (em breve nesta tela).
+          <p className="mt-1 text-sm text-emerald-900/80 dark:text-emerald-100/80">
+            Escaneie o QR Code ou copie o link curto abaixo.
           </p>
+          {state.status === "success" ? (
+            <div className="mt-4 flex justify-center">
+              <LinkQrCode
+                shortUrl={state.data.shortUrl}
+                caption="Teste com qrcode.react — o QR aponta para o link curto."
+              />
+            </div>
+          ) : null}
           <div className="mt-4 space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-emerald-900/70">
+            <p className="text-xs font-medium uppercase tracking-wide text-emerald-900/70 dark:text-emerald-200/80">
               Link curto
             </p>
-            <code className="block overflow-x-auto rounded-lg bg-white/70 px-3 py-2 font-mono text-sm text-emerald-950">
+            <code className="block overflow-x-auto rounded-lg bg-white/70 px-3 py-2 font-mono text-sm text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-50">
               {state.status === "success" ? state.data.shortUrl : ""}
             </code>
           </div>

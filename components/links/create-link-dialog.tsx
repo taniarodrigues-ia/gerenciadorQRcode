@@ -41,7 +41,7 @@ const primaryButtonClass =
   "inline-flex h-10 items-center justify-center rounded-lg bg-zinc-900 px-5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white dark:focus-visible:ring-zinc-100/15";
 
 const secondaryButtonClass =
-  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-zinc-100/15";
+  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-2.5 text-sm font-medium text-zinc-800 shadow-sm transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-zinc-100/15";
 
 function PencilIcon({ className }: { className?: string }) {
   return (
@@ -167,7 +167,7 @@ export function CreateLinkDialogProvider({
                 >
                   {isEdit
                     ? "Atualize título, destino, slug, tags ou expiração. O mesmo QR Code continua válido se o slug não mudar."
-                    : "Cadastre o destino. Na próxima etapa exibiremos o QR Code deste link encurtado."}
+                    : "Cadastre o destino. Após salvar, use a página Novo link ou Editar para ver o QR Code."}
                 </p>
               </div>
               <button
@@ -225,19 +225,30 @@ export function CreateLinkButton({
 type EditLinkButtonProps = {
   link: LinkListItem;
   className?: string;
+  compact?: boolean;
 };
 
-export function EditLinkButton({ link, className }: EditLinkButtonProps) {
+export function EditLinkButton({
+  link,
+  className,
+  compact = false,
+}: EditLinkButtonProps) {
   const { openEditLink } = useCreateLinkDialog();
 
   return (
     <button
       type="button"
       onClick={() => openEditLink(link)}
-      className={cn(secondaryButtonClass, className)}
+      className={cn(
+        secondaryButtonClass,
+        compact && "w-9 shrink-0 px-0",
+        className,
+      )}
+      aria-label={compact ? "Editar link" : undefined}
+      title={compact ? "Editar link" : undefined}
     >
-      <PencilIcon className="h-4 w-4 shrink-0 text-zinc-600 dark:text-zinc-300" />
-      Editar
+      <PencilIcon className="h-4 w-4 shrink-0 text-zinc-700 dark:text-zinc-200" />
+      {compact ? <span className="sr-only">Editar</span> : "Editar"}
     </button>
   );
 }

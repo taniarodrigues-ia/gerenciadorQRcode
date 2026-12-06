@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getAppBaseUrl } from "@/lib/utils";
-import { createLinkSchema } from "@/lib/validations/link";
+import { createLinkSchema, expiresAtToIso } from "@/lib/validations/link";
 
 export type CreateLinkState =
   | { status: "idle" }
@@ -20,6 +20,8 @@ export type CreateLinkState =
         title?: string[];
         destinationUrl?: string[];
         customSlug?: string[];
+        tagIds?: string[];
+        expiresAt?: string[];
       };
     };
 
@@ -31,6 +33,9 @@ export async function createLink(
     title: formData.get("title"),
     destinationUrl: formData.get("destinationUrl"),
     customSlug: formData.get("customSlug"),
+    tagIds: formData.getAll("tagIds"),
+    linkExpires: formData.get("linkExpires"),
+    expiresAt: formData.get("expiresAt"),
   });
 
   if (!parsed.success) {
@@ -42,11 +47,15 @@ export async function createLink(
         title: flat.title,
         destinationUrl: flat.destinationUrl,
         customSlug: flat.customSlug,
+        tagIds: flat.tagIds,
+        expiresAt: flat.expiresAt,
       },
     };
   }
 
-  const { title, destinationUrl, customSlug } = parsed.data;
+  const { title, destinationUrl, customSlug, tagIds, linkExpires, expiresAt } =
+    parsed.data;
+  const expiresAtIso = linkExpires ? expiresAtToIso(expiresAt) : null;
 
   try {
     const supabase = await createClient();
@@ -58,8 +67,9 @@ export async function createLink(
           slug,
           title,
           destination_url: destinationUrl,
+          expires_at: expiresAtIso,
         })
-        .select("slug, destination_url")
+        .select("id, slug, destination_url")
         .single();
 
     const { data: link, error } = await insertLink(customSlug);
@@ -79,6 +89,45 @@ export async function createLink(
         status: "error",
         message: error?.message ?? "Não foi possível salvar o link.",
       };
+    }
+
+    if (tagIds.length > 0) {
+      const uniqueTagIds = [...new Set(tagIds)];
+      const { data: existingTags, error: tagsLookupError } = await supabase
+        .from("tags")
+        .select("id")
+        .in("id", uniqueTagIds);
+
+      if (tagsLookupError) {
+        return {
+          status: "error",
+          message: tagsLookupError.message,
+        };
+      }
+
+      if ((existingTags?.length ?? 0) !== uniqueTagIds.length) {
+        return {
+          status: "error",
+          message: "Uma ou mais tags selecionadas não existem.",
+          fieldErrors: {
+            tagIds: ["Selecione apenas tags da lista."],
+          },
+        };
+      }
+
+      const { error: linkTagsError } = await supabase.from("link_tags").insert(
+        uniqueTagIds.map((tagId) => ({
+          link_id: link.id,
+          tag_id: tagId,
+        })),
+      );
+
+      if (linkTagsError) {
+        return {
+          status: "error",
+          message: linkTagsError.message,
+        };
+      }
     }
 
     const shortUrl = `${getAppBaseUrl()}/r/${link.slug}`;

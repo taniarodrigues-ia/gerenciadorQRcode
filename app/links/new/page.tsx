@@ -1,11 +1,18 @@
 import { CreateLinkForm } from "@/components/forms/create-link-form";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
   title: "Novo link | QR Link Manager",
   description: "Cadastre um link curto para gerar QR Code.",
 };
 
-export default function NewLinkPage() {
+export default async function NewLinkPage() {
+  const supabase = await createClient();
+  const { data: tags } = await supabase
+    .from("tags")
+    .select("id, name")
+    .order("name", { ascending: true });
+
   return (
     <div className="min-h-full bg-zinc-100 px-4 py-10 text-zinc-900 sm:px-6">
       <div className="mx-auto w-full max-w-lg">
@@ -29,7 +36,7 @@ export default function NewLinkPage() {
             </p>
           </div>
 
-          <CreateLinkForm />
+          <CreateLinkForm tags={tags ?? []} />
         </section>
       </div>
     </div>

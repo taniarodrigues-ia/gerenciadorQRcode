@@ -5,10 +5,19 @@ import { createLink, type CreateLinkState } from "@/app/actions/create-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LinkExpirationFields } from "@/components/forms/link-expiration-fields";
+import {
+  TagMultiSelect,
+  type TagOption,
+} from "@/components/forms/tag-multi-select";
 
 const initialState: CreateLinkState = { status: "idle" };
 
-export function CreateLinkForm() {
+type CreateLinkFormProps = {
+  tags: TagOption[];
+};
+
+export function CreateLinkForm({ tags }: CreateLinkFormProps) {
   const [state, formAction, isPending] = useActionState(
     createLink,
     initialState,
@@ -19,7 +28,9 @@ export function CreateLinkForm() {
     Boolean(
       state.fieldErrors?.title ||
       state.fieldErrors?.destinationUrl ||
-      state.fieldErrors?.customSlug,
+      state.fieldErrors?.customSlug ||
+      state.fieldErrors?.tagIds ||
+      state.fieldErrors?.expiresAt,
     );
 
   return (
@@ -101,6 +112,23 @@ export function CreateLinkForm() {
             </p>
           ) : null}
         </div>
+
+        <TagMultiSelect
+          tags={tags}
+          error={
+            state.status === "error"
+              ? state.fieldErrors?.tagIds?.[0]
+              : undefined
+          }
+        />
+
+        <LinkExpirationFields
+          error={
+            state.status === "error"
+              ? state.fieldErrors?.expiresAt?.[0]
+              : undefined
+          }
+        />
 
         {state.status === "error" && !hasFieldErrors ? (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

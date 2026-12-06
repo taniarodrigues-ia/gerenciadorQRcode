@@ -30,3 +30,27 @@ export function getAppBaseUrl(): string {
   }
   return "http://localhost:3000";
 }
+
+/** Prefixo exibido no formulário antes do slug (link curto público). */
+export function getShortLinkPrefix(): string {
+  return `${getAppBaseUrl()}/r/`;
+}
+
+export function stripShortLinkPrefixForInput(
+  value: string,
+  prefix: string,
+): string {
+  const trimmed = value.trim();
+  if (!trimmed) return trimmed;
+
+  if (trimmed.startsWith(prefix)) {
+    return trimmed.slice(prefix.length);
+  }
+
+  const fromPath = trimmed.match(/\/r\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/i);
+  if (fromPath?.[1]) {
+    return fromPath[1].toLowerCase();
+  }
+
+  return trimmed.replace(/^\/+/, "").toLowerCase();
+}

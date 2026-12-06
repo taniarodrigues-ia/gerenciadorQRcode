@@ -5,6 +5,7 @@ import { createLink, type CreateLinkState } from "@/app/actions/create-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CustomSlugField } from "@/components/forms/custom-slug-field";
 import { DestinationUrlField } from "@/components/forms/destination-url-field";
 import { LinkExpirationFields } from "@/components/forms/link-expiration-fields";
 import {
@@ -16,9 +17,10 @@ const initialState: CreateLinkState = { status: "idle" };
 
 type CreateLinkFormProps = {
   tags: TagOption[];
+  shortLinkPrefix: string;
 };
 
-export function CreateLinkForm({ tags }: CreateLinkFormProps) {
+export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
   const [state, formAction, isPending] = useActionState(
     createLink,
     initialState,
@@ -70,33 +72,14 @@ export function CreateLinkForm({ tags }: CreateLinkFormProps) {
           }
         />
 
-        <div className="space-y-2">
-          <Label htmlFor="customSlug">Slug personalizado</Label>
-          <Input
-            id="customSlug"
-            name="customSlug"
-            placeholder="primeiro-link"
-            autoComplete="off"
-            maxLength={32}
-            spellCheck={false}
-            required
-            aria-invalid={Boolean(
-              state.status === "error" && state.fieldErrors?.customSlug,
-            )}
-            aria-describedby="custom-slug-help custom-slug-error"
-          />
-          <p
-            id="custom-slug-help"
-            className="text-sm text-zinc-500 dark:text-zinc-400"
-          >
-            Letras minúsculas, números e hífens.
-          </p>
-          {state.status === "error" && state.fieldErrors?.customSlug?.[0] ? (
-            <p id="custom-slug-error" className="text-sm text-red-600">
-              {state.fieldErrors.customSlug[0]}
-            </p>
-          ) : null}
-        </div>
+        <CustomSlugField
+          shortLinkPrefix={shortLinkPrefix}
+          error={
+            state.status === "error"
+              ? state.fieldErrors?.customSlug?.[0]
+              : undefined
+          }
+        />
 
         <TagMultiSelect
           tags={tags}

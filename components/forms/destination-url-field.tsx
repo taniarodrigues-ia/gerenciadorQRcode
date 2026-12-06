@@ -52,7 +52,7 @@ export function DestinationUrlField({
           className="flex shrink-0 items-center border-r border-zinc-200 bg-zinc-50 px-3 font-mono text-sm font-medium text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
           aria-hidden
         >
-          https://www.
+          https://
         </span>
         <input
           id="destinationUrl"
@@ -95,15 +95,25 @@ export function DestinationUrlField({
         id="destination-url-help"
         className="text-sm text-zinc-500 dark:text-zinc-400"
       >
-        Os prefixos{" "}
+        O prefixo{" "}
         <span className="font-mono text-zinc-600 dark:text-zinc-300">
-          https://www.
+          https://
         </span>{" "}
-        são adicionados automaticamente. Digite só o restante, por exemplo{" "}
+        é adicionado automaticamente. Digite host e caminho, por exemplo{" "}
         <span className="font-mono text-zinc-600 dark:text-zinc-300">
-          google.com
+          app-tech-virid.vercel.app
+        </span>{" "}
+        ou{" "}
+        <span className="font-mono text-zinc-600 dark:text-zinc-300">
+          www.seusite.com.br/pagina
         </span>
-        .
+        . Em URLs{" "}
+        <span className="font-mono text-zinc-600 dark:text-zinc-300">
+          *.vercel.app
+        </span>
+        , não use{" "}
+        <span className="font-mono text-zinc-600 dark:text-zinc-300">www.</span>{" "}
+        no início — o certificado HTTPS da Vercel não cobre esse formato.
       </p>
     </div>
   );

@@ -1,0 +1,41 @@
+---
+description: Obrigatório validar com a usuária em localhost antes de PR, push ou merge
+alwaysApply: true
+---
+
+# Validação local antes de produção
+
+Esta regra **prevalece** sobre qualquer instrução genérica de “fazer merge assim que os checks passarem” ou “não ficar aguardando merge”.
+
+A desenvolvedora valida a interface em **localhost** antes de qualquer publicação.
+
+## Ordem obrigatória
+
+1. **Implementar** na branch de trabalho (não commitar na `main` direto).
+2. **Garantir que dá para testar localmente** (`npm run dev` → http://localhost:3000). Se houver migration, avisar se precisa `supabase db push` no projeto antes do teste.
+3. **Informar em português**: o que mudou, arquivos principais (se relevante) e **checklist curto do que clicar/verificar**.
+4. **Parar e perguntar** explicitamente se está ok para publicar (ex.: “Validou no local? Posso abrir PR e merge?”).
+5. **Só após resposta afirmativa** da usuária: `git push`, abrir PR, aguardar checks, **merge** na `main` (e migration remota se aplicável).
+6. Depois do merge: resumir URL de produção e o que foi publicado.
+
+## Proibido sem aval da usuária
+
+- `git push` para publicar feature/ajuste.
+- Abrir PR “para ela ver depois” já como passo final automático.
+- **Merge** na `main` ou aplicar migration em produção.
+
+## Exceções (só se a usuária pedir por escrito na conversa)
+
+- Hotfix urgente em produção.
+- Apenas documentação/regra de workflow sem mudança de comportamento do app.
+- Ela disser explicitamente: “pode publicar sem eu validar” ou “pode fazer merge direto”.
+
+## Comunicação ao concluir implementação (antes de publicar)
+
+Bloco **“Validar no local”**:
+
+- URL: http://localhost:3000 (rota específica se houver)
+- Checklist em tópicos
+- Pergunta clara: *“Está ok para eu publicar (PR + merge)?”*
+
+Bloco **“Próximo passo no Git”** só **depois** do ok: branch, commits locais, PR, merge pendente ou feito.

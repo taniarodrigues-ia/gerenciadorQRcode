@@ -14,11 +14,13 @@ Este projeto está **em produção** e segue desenvolvimento por **Pull Request*
 ## Passo a passo
 
 1. Criar branch a partir da `main` (`feat/nome-da-mudanca`).
-2. Implementar e commitar (mensagens em português).
-3. Push e abrir **PR** para `main`.
-4. Validar: checks do PR verdes + testes no **Preview** (ou local, se o preview exigir login) — formulário, `/r/slug`, tags, expiração, etc.
-5. **Merge na `main`** assim que a validação passar (o agente pode executar o merge; não ficar “aguardando” a usuária sem necessidade) → produção atualiza.
-6. Se houver migration nova e ainda não aplicada no Supabase: `supabase db push` (ou SQL no dashboard).
+2. Implementar (mensagens de commit em português).
+3. **Validar no local** com `npm run dev` → http://localhost:3000. A usuária confirma se está ok **antes** de publicar.
+4. Só após o ok: commit (se ainda não commitado), push e abrir **PR** para `main`.
+5. Checks do PR verdes + preview Vercel (opcional); **merge na `main`** após aprovação da usuária e CI ok → produção atualiza.
+6. Se houver migration nova e ainda não aplicada no Supabase: `supabase db push` (ou SQL no dashboard), em geral alinhado ao merge.
+
+Regra permanente para agentes: `.cursor/rules/validacao-local-antes-producao.mdc`.
 
 ## O que evitar
 

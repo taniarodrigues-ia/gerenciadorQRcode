@@ -18,7 +18,7 @@ export async function GET(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("links")
-    .select("destination_url")
+    .select("destination_url, expires_at")
     .eq("slug", slug)
     .maybeSingle();
 
@@ -31,6 +31,10 @@ export async function GET(
       { error: "Link não encontrado." },
       { status: 404 },
     );
+  }
+
+  if (data.expires_at && new Date(data.expires_at).getTime() <= Date.now()) {
+    return NextResponse.json({ error: "Este link expirou." }, { status: 410 });
   }
 
   return NextResponse.redirect(data.destination_url, { status: 302 });

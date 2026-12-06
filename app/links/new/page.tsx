@@ -1,4 +1,6 @@
-import { CreateLinkForm } from "@/components/forms/create-link-form";
+import { Suspense } from "react";
+import { NewLinkFormLoader } from "@/components/forms/new-link-form-loader";
+import { NewLinkFormSkeleton } from "@/components/forms/new-link-form-skeleton";
 
 export const metadata = {
   title: "Novo link | QR Link Manager",
@@ -29,7 +31,9 @@ export default function NewLinkPage() {
             </p>
           </div>
 
-          <CreateLinkForm />
+          <Suspense fallback={<NewLinkFormSkeleton />}>
+            <NewLinkFormLoader />
+          </Suspense>
         </section>
       </div>
     </div>

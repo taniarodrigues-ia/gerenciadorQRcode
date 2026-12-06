@@ -1,0 +1,14 @@
+---
+description: QR Links — produção Vercel, Supabase e fluxo de PR
+alwaysApply: true
+---
+
+# QR Links — deploy e banco
+
+- **GitHub**: `taniarodrigues-ia/gerenciadorQRcode`, branch de produção `main`.
+- **Vercel**: projeto `gerenciador-qr-code` (team `taniarodrigues-ia`). Merge na `main` → produção.
+- **Supabase**: projeto **Projeto QR Code** (`uawbbyrebecvrosbipss`). Migrations em `supabase/migrations/`.
+
+Ordem segura: código que usa coluna/tabela nova **no mesmo PR** que a migration; aplicar migration no remoto quando o PR for aprovado (ou já documentado se aplicada antes em dev).
+
+Documentação humana: `docs/WORKFLOW.md`.

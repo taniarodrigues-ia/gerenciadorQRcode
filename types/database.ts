@@ -16,6 +16,7 @@ export type Database = {
           title: string | null;
           destination_url: string;
           created_at: string;
+          expires_at: string | null;
         };
         Insert: {
           id?: string;
@@ -23,6 +24,7 @@ export type Database = {
           title: string | null;
           destination_url: string;
           created_at?: string;
+          expires_at?: string | null;
         };
         Update: {
           id?: string;
@@ -30,8 +32,60 @@ export type Database = {
           title?: string;
           destination_url?: string;
           created_at?: string;
+          expires_at?: string | null;
         };
         Relationships: [];
+      };
+      tags: {
+        Row: {
+          id: string;
+          name: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      link_tags: {
+        Row: {
+          link_id: string;
+          tag_id: string;
+          created_at: string;
+        };
+        Insert: {
+          link_id: string;
+          tag_id: string;
+          created_at?: string;
+        };
+        Update: {
+          link_id?: string;
+          tag_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "link_tags_link_id_fkey";
+            columns: ["link_id"];
+            isOneToOne: false;
+            referencedRelation: "links";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "link_tags_tag_id_fkey";
+            columns: ["tag_id"];
+            isOneToOne: false;
+            referencedRelation: "tags";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
     Views: Record<string, never>;
@@ -42,3 +96,4 @@ export type Database = {
 };
 
 export type Link = Database["public"]["Tables"]["links"]["Row"];
+export type Tag = Database["public"]["Tables"]["tags"]["Row"];

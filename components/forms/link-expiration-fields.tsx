@@ -1,0 +1,80 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { DatetimePickerField } from "@/components/forms/datetime-picker-field";
+import { cn } from "@/lib/utils";
+
+type LinkExpirationFieldsProps = {
+  error?: string;
+};
+
+export function LinkExpirationFields({ error }: LinkExpirationFieldsProps) {
+  const [enabled, setEnabled] = useState(false);
+  const [expiresAt, setExpiresAt] = useState<Date | null>(null);
+
+  const minDateTime = useMemo(() => {
+    const next = new Date();
+    next.setMinutes(next.getMinutes() + 1);
+    next.setSeconds(0, 0);
+    return next;
+  }, []);
+
+  return (
+    <section className="space-y-4">
+      <header className="flex items-start justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-zinc-900">
+            Esse link expira?
+          </p>
+          <p className="text-sm leading-relaxed text-zinc-600">
+            Defina quando o link deve deixar de funcionar.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          onClick={() => {
+            setEnabled((current) => {
+              const next = !current;
+              if (!next) {
+                setExpiresAt(null);
+              }
+              return next;
+            });
+          }}
+          className={cn(
+            "relative mt-0.5 inline-flex h-7 w-12 shrink-0 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10",
+            enabled
+              ? "border-zinc-900 bg-zinc-900"
+              : "border-zinc-300 bg-zinc-200",
+          )}
+        >
+          <span
+            className={cn(
+              "absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform",
+              enabled && "translate-x-5",
+            )}
+          />
+        </button>
+      </header>
+
+      <input
+        type="hidden"
+        name="linkExpires"
+        value={enabled ? "true" : "false"}
+      />
+
+      {enabled ? (
+        <DatetimePickerField
+          name="expiresAt"
+          value={expiresAt}
+          onChange={setExpiresAt}
+          minDateTime={minDateTime}
+          error={error}
+          required
+        />
+      ) : null}
+    </section>
+  );
+}

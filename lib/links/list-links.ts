@@ -132,42 +132,60 @@ export async function listLinksPage(options?: {
 
   const orFilter = buildSearchOrFilter(searchQuery, tagLinkIds);
 
+  const provisionalPage = Math.max(1, requestedPage);
+  const provisionalFrom = (provisionalPage - 1) * pageSize;
+  const provisionalTo = provisionalFrom + pageSize - 1;
+
   let countQuery = supabase
     .from("links")
     .select("id", { count: "exact", head: true });
 
+  let dataQuery = supabase
+    .from("links")
+    .select(linkSelect)
+    .order("created_at", { ascending: false })
+    .range(provisionalFrom, provisionalTo);
+
   if (orFilter) {
     countQuery = countQuery.or(orFilter);
+    dataQuery = dataQuery.or(orFilter);
   }
 
-  const { count, error: countError } = await countQuery;
+  const [{ count, error: countError }, { data, error: dataError }] =
+    await Promise.all([countQuery, dataQuery]);
+
   if (countError) {
     throw new Error(countError.message);
+  }
+  if (dataError) {
+    throw new Error(dataError.message);
   }
 
   const totalCount = count ?? 0;
   const totalPages = getTotalPages(totalCount, pageSize);
   const page = Math.min(Math.max(1, requestedPage), Math.max(1, totalPages));
-  const from = (page - 1) * pageSize;
-  const to = from + pageSize - 1;
 
-  let dataQuery = supabase
-    .from("links")
-    .select(linkSelect)
-    .order("created_at", { ascending: false });
-
-  if (orFilter) {
-    dataQuery = dataQuery.or(orFilter);
-  }
-
-  const { data, error } = await dataQuery.range(from, to);
-
-  if (error) {
-    throw new Error(error.message);
+  let items = mapLinkRows((data ?? []) as LinkQueryRow[]);
+  if (page !== provisionalPage && totalCount > 0) {
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+    let refetchQuery = supabase
+      .from("links")
+      .select(linkSelect)
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    if (orFilter) {
+      refetchQuery = refetchQuery.or(orFilter);
+    }
+    const { data: refetched, error: refetchError } = await refetchQuery;
+    if (refetchError) {
+      throw new Error(refetchError.message);
+    }
+    items = mapLinkRows((refetched ?? []) as LinkQueryRow[]);
   }
 
   return {
-    items: mapLinkRows((data ?? []) as LinkQueryRow[]),
+    items,
     totalCount,
     page,
     pageSize,

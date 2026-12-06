@@ -45,10 +45,55 @@ Scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`.
 
 ## Git, PR e produção
 
-**Leia primeiro:** [docs/FLUXO-PADRAO-AGENTES.md](docs/FLUXO-PADRAO-AGENTES.md) (fluxo padrão para qualquer ferramenta).
+Espelho portável (mesmo texto): [docs/FLUXO-PADRAO-AGENTES.md](docs/FLUXO-PADRAO-AGENTES.md). Detalhes de ambientes: [docs/WORKFLOW.md](docs/WORKFLOW.md).
 
-- Produção: merge na `main` → deploy Vercel (`gerenciador-qr-code`).
-- Desenvolvimento: **branch + implementação + validação local pela usuária** (`npm run dev`); só depois do ok dela → PR → merge quando os checks passarem. Ver `.cursor/rules/validacao-local-antes-producao.mdc`.
-- Uma mudança lógica por PR; migrations novas em `supabase/migrations/`.
-- Detalhes: `docs/WORKFLOW.md` e `.cursor/rules/qr-links-workflow.mdc`.
-- Dados Supabase hoje: **todos os links são fictícios** (ambiente de teste até limpeza futura).
+### Princípio
+
+**Nada vai para produção sem passar por branch, validação humana e Pull Request**, salvo hotfix pedido explicitamente na conversa.
+
+A regra **`.cursor/rules/validacao-local-antes-producao.mdc`** prevalece: **não** fazer push, PR ou merge antes do ok da usuária no local.
+
+### Ordem obrigatória
+
+| # | Etapa | Quem |
+|---|--------|------|
+| 1 | Criar **branch** a partir da `main` (`feat/…`, `fix/…`, `chore/…`) | Agente |
+| 2 | **Implementar** (commits em português: `feat:`, `fix:`, `chore:`, `docs:`) | Agente |
+| 3 | Testar localmente (`npm run dev` → http://localhost:3000) | Usuária |
+| 4 | **Aguardar ok explícito** da usuária para publicar | Agente para |
+| 5 | Push, abrir **PR** para `main`, checks verdes + preview Vercel | Agente |
+| 6 | **Merge** na `main` → deploy produção | Agente (após ok + CI) |
+| 7 | **Migration** Supabase remota se o PR trouxe SQL novo | Agente avisa / executa conforme combinado |
+
+### Ambientes deste projeto
+
+- **GitHub:** `taniarodrigues-ia/gerenciadorQRcode`, produção na branch `main`.
+- **Vercel:** `gerenciador-qr-code` — merge na `main` → https://gerenciador-qr-code.vercel.app
+- **Supabase:** projeto **Projeto QR Code** (`uawbbyrebecvrosbipss`), migrations em `supabase/migrations/`.
+- Código que usa coluna/tabela nova **no mesmo PR** que a migration.
+
+### Regras de ouro
+
+- **Uma mudança lógica = uma branch + um PR.**
+- **Nunca** push de feature direto na `main`.
+- **Nunca** editar migration já aplicada; só arquivo novo em `supabase/migrations/`.
+
+### Dados no Supabase (contexto atual)
+
+Todo o conteúdo de `links` é **fictício / de teste**. Manter enquanto houver testes. Limpeza: [docs/BUSCA-PERFORMANCE.md](docs/BUSCA-PERFORMANCE.md) e `supabase/scripts/`.
+
+### Comunicação do agente
+
+**Antes de publicar** — bloco **“Validar no local”**: URL/rota, checklist curto, pergunta *“Está ok para eu publicar (PR + merge)?”*
+
+**Depois do ok / merge** — bloco **“Próximo passo no Git”**: branch, link do PR, merge, URL de produção, migrations.
+
+### Outras ferramentas
+
+Leia este **`AGENTS.md`** (e `CLAUDE.md`, que o importa). No Cursor, use também `.cursor/rules/` e `~/.cursor/rules/git-workflow-pr-producao.mdc`. GitHub Copilot: `.github/copilot-instructions.md`.
+
+### Exceções (só com pedido explícito na conversa)
+
+- Hotfix urgente em produção
+- Somente docs/regras de workflow sem mudança de comportamento do app
+- “Pode publicar sem eu validar” / “pode fazer merge direto”

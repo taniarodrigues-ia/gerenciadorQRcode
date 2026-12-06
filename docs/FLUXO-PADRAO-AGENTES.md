@@ -1,6 +1,6 @@
 # Fluxo padrão para agentes de IA
 
-Documento **portável**: vale para Cursor, Claude Code, Codex, Copilot e qualquer assistente que leia este repositório. Copie ou referencie este arquivo em instruções globais de outras ferramentas.
+**Fonte canônica:** seção **“Git, PR e produção”** em [AGENTS.md](../AGENTS.md). Este arquivo é **espelho** para copiar em outras ferramentas sem abrir a raiz do repo.
 
 ## Princípio
 
@@ -30,10 +30,10 @@ Documento **portável**: vale para Cursor, Claude Code, Codex, Copilot e qualque
 
 | Recurso                                            | Conteúdo                                   |
 | -------------------------------------------------- | ------------------------------------------ |
-| [WORKFLOW.md](./WORKFLOW.md)                       | Ambientes, URLs, passo a passo detalhado   |
-| [AGENTS.md](../AGENTS.md)                          | Stack, setup, convenções                   |
+| [AGENTS.md](../AGENTS.md)                          | Stack, setup e **fluxo Git completo**      |
+| [WORKFLOW.md](./WORKFLOW.md)                       | Ambientes e passo a passo operacional      |
 | `.cursor/rules/validacao-local-antes-producao.mdc` | Validação local **antes** de push/PR/merge |
-| `.cursor/rules/qr-links-workflow.mdc`              | GitHub, Vercel, Supabase deste projeto     |
+| `.cursor/rules/qr-links-workflow.mdc`              | Atalho deploy e banco                      |
 
 Produção: merge na `main` → https://gerenciador-qr-code.vercel.app
 
@@ -56,7 +56,7 @@ Todo o conteúdo de `links` em uso hoje é **fictício / de teste** (inclui seed
 ## Outras ferramentas
 
 1. Abra o projeto com este repositório clonado.
-2. Aponte a ferramenta para **`AGENTS.md`** e **`docs/FLUXO-PADRAO-AGENTES.md`** (instruções do projeto ou “read AGENTS.md first”).
+2. Aponte a ferramenta para **`AGENTS.md`** (prioridade) ou este arquivo espelho.
 3. No Cursor, use também `.cursor/rules/` e a regra global `~/.cursor/rules/git-workflow-pr-producao.mdc`.
 
 ## Exceções (só com pedido explícito na conversa)

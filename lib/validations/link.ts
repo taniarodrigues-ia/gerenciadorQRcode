@@ -14,6 +14,10 @@ function parseBooleanField(value: unknown): boolean {
   return value === true || value === "true" || value === "on";
 }
 
+export function stripUrlSchemeForInput(value: string): string {
+  return value.trim().replace(/^https?:\/\//i, "");
+}
+
 function normalizeDestinationUrl(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return trimmed;

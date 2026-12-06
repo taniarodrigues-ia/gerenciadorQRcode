@@ -1,12 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Label } from "@/components/ui/label";
+import { customSlugSchema } from "@/lib/validations/link";
 import { cn, stripShortLinkPrefixForInput } from "@/lib/utils";
 
 type CustomSlugFieldProps = {
   shortLinkPrefix: string;
   error?: string;
+};
+
+type AsyncSlugCheck = {
+  slug: string;
+  status: "checking" | "available" | "taken";
 };
 
 const shellClassName =
@@ -17,16 +23,125 @@ export function CustomSlugField({
   error,
 }: CustomSlugFieldProps) {
   const [slug, setSlug] = useState("");
+  const [asyncCheck, setAsyncCheck] = useState<AsyncSlugCheck | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const statusId = useId();
 
-  const describedBy = error
-    ? "custom-slug-help custom-slug-error"
-    : "custom-slug-help";
+  const parsedSlug = useMemo(() => customSlugSchema.safeParse(slug), [slug]);
+  const isValidSlug = parsedSlug.success;
+  const validatedSlug = isValidSlug ? parsedSlug.data : null;
+
+  const invalidMessage = useMemo(() => {
+    if (!slug || isValidSlug) return "";
+    return parsedSlug.error.issues[0]?.message ?? "Use um slug válido.";
+  }, [slug, isValidSlug, parsedSlug]);
+
+  const asyncForCurrentSlug =
+    validatedSlug && asyncCheck?.slug === validatedSlug ? asyncCheck : null;
+
+  const serverShowsError = Boolean(error);
+  const showTaken = serverShowsError || asyncForCurrentSlug?.status === "taken";
+  const showAvailable = asyncForCurrentSlug?.status === "available";
+  const showChecking =
+    Boolean(validatedSlug) &&
+    (!asyncForCurrentSlug || asyncForCurrentSlug.status === "checking");
+  const showInvalid = Boolean(slug) && !isValidSlug && !serverShowsError;
+
+  const statusMessage = (() => {
+    if (showChecking) return "Verificando disponibilidade…";
+    if (showAvailable) return "Slug disponível.";
+    if (showTaken && !error) return "Este slug já está em uso.";
+    if (showInvalid) return invalidMessage;
+    return "";
+  })();
+
+  const describedByParts = ["custom-slug-help", statusId];
+  if (error) describedByParts.push("custom-slug-error");
 
   function normalizeSlugInput(raw: string) {
     return stripShortLinkPrefixForInput(raw, shortLinkPrefix)
       .toLowerCase()
       .replace(/\s+/g, "-");
   }
+
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+
+    if (!slug) {
+      input.setCustomValidity("");
+      return;
+    }
+
+    if (!isValidSlug) {
+      input.setCustomValidity(invalidMessage);
+      return;
+    }
+
+    if (asyncForCurrentSlug?.status === "taken") {
+      input.setCustomValidity("Este slug já está em uso.");
+      return;
+    }
+
+    if (asyncForCurrentSlug?.status === "available") {
+      input.setCustomValidity("");
+      return;
+    }
+
+    input.setCustomValidity("Verificando disponibilidade do slug…");
+  }, [slug, isValidSlug, invalidMessage, asyncForCurrentSlug?.status]);
+
+  useEffect(() => {
+    if (!validatedSlug) return;
+
+    const controller = new AbortController();
+    const slugToCheck = validatedSlug;
+
+    const timeoutId = window.setTimeout(() => {
+      setAsyncCheck({ slug: slugToCheck, status: "checking" });
+
+      void (async () => {
+        try {
+          const response = await fetch(
+            `/api/slugs/check?slug=${encodeURIComponent(slugToCheck)}`,
+            { signal: controller.signal },
+          );
+          const payload = (await response.json()) as {
+            data?: { available?: boolean; reason?: string };
+            error?: { message?: string };
+          };
+
+          if (controller.signal.aborted) return;
+
+          if (payload.data?.available) {
+            setAsyncCheck({ slug: slugToCheck, status: "available" });
+            return;
+          }
+
+          if (payload.data?.reason === "taken") {
+            setAsyncCheck({ slug: slugToCheck, status: "taken" });
+            return;
+          }
+
+          setAsyncCheck(null);
+        } catch (fetchError) {
+          if (controller.signal.aborted) return;
+          if (
+            fetchError instanceof DOMException &&
+            fetchError.name === "AbortError"
+          ) {
+            return;
+          }
+          setAsyncCheck(null);
+        }
+      })();
+    }, 350);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeoutId);
+    };
+  }, [validatedSlug]);
 
   return (
     <div className="space-y-2">
@@ -35,6 +150,9 @@ export function CustomSlugField({
       <div
         className={cn(
           shellClassName,
+          showTaken && "border-red-400 focus-within:ring-red-200",
+          showAvailable &&
+            "border-emerald-400 focus-within:ring-emerald-200/80",
           error && "border-red-400 focus-within:ring-red-200",
         )}
       >
@@ -45,6 +163,7 @@ export function CustomSlugField({
           <span className="truncate">{shortLinkPrefix}</span>
         </span>
         <input
+          ref={inputRef}
           id="customSlug"
           name="customSlug"
           type="text"
@@ -60,8 +179,8 @@ export function CustomSlugField({
           maxLength={32}
           spellCheck={false}
           required
-          aria-invalid={Boolean(error)}
-          aria-describedby={describedBy}
+          aria-invalid={showTaken || Boolean(error)}
+          aria-describedby={describedByParts.join(" ")}
           className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
         />
       </div>
@@ -78,6 +197,22 @@ export function CustomSlugField({
           </span>
         </span>
         .
+      </p>
+
+      <p
+        id={statusId}
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "min-h-5 text-sm",
+          !statusMessage && "sr-only",
+          showChecking && "text-zinc-500 dark:text-zinc-400",
+          showAvailable && "text-emerald-700 dark:text-emerald-400",
+          showTaken && "text-red-600",
+          showInvalid && "text-amber-700 dark:text-amber-400",
+        )}
+      >
+        {statusMessage}
       </p>
 
       {error ? (

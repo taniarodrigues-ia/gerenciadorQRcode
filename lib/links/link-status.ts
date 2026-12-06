@@ -14,3 +14,20 @@ export function formatLinkDateTime(iso: string): string {
     timeStyle: "short",
   }).format(new Date(iso));
 }
+
+export function getExpirationDisplay(expiresAt: string | null): {
+  label: string;
+  tone: "neutral" | "warning" | "danger";
+} {
+  const status = getLinkExpirationStatus(expiresAt);
+  if (status === "none") {
+    return { label: "Sem expiração", tone: "neutral" };
+  }
+  if (status === "expired") {
+    return { label: "Expirado", tone: "danger" };
+  }
+  return {
+    label: formatLinkDateTime(expiresAt!),
+    tone: "warning",
+  };
+}

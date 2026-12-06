@@ -15,5 +15,5 @@ Documentação humana: `docs/WORKFLOW.md`.
 
 ## Agentes de IA
 
-- Executar o fluxo completo: branch → commits → push → PR → validação → **merge** quando checks estiverem verdes e o escopo tiver sido testado (preview ou local).
-- Informar o que foi feito (link do PR, merge, URL de produção); não parar só com “aguardando seu merge”, salvo se a usuária pedir para segurar o merge.
+- Seguir **`.cursor/rules/validacao-local-antes-producao.mdc`**: implementar → teste local → **aguardar ok da usuária** → só então push → PR → merge (checks verdes).
+- Informar o que foi feito após publicação (link do PR, merge, URL de produção). Sem merge automático antes da validação local da usuária.

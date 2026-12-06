@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { EditLinkButton } from "@/components/links/create-link-dialog";
 import { LinksPagination } from "@/components/links/links-pagination";
+import { LinksTagFilter } from "@/components/links/links-tag-filter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { buildLinksListHref } from "@/lib/links/links-list-url";
@@ -32,6 +33,8 @@ type LinksListProps = {
     } | null;
   };
   searchQuery: string;
+  tagFilterIds: string[];
+  tags: { id: string; name: string }[];
   openCreateDialog?: boolean;
 };
 
@@ -117,43 +120,50 @@ function mapLinkRows(
   }));
 }
 
-function LinksSearchBar({
+function LinksSearchField({
   value,
   onChange,
-  statusMessage,
 }: {
   value: string;
   onChange: (value: string) => void;
-  statusMessage: string;
 }) {
   const inputId = useId();
-  const statusId = useId();
 
   return (
-    <section className="mb-4 space-y-2" aria-label="Buscar links">
-      <Label htmlFor={inputId} className="text-sm font-medium text-zinc-800">
-        Buscar
+    <div className="min-w-0 flex-1 space-y-2">
+      <Label
+        htmlFor={inputId}
+        className="text-sm font-medium text-zinc-800 dark:text-zinc-200"
+      >
+        Buscar Links
       </Label>
       <Input
         id={inputId}
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Ex.: google, tag, sem expiração, 06/12/2026"
+        placeholder="Ex.: título, slug, destino, tag, sem expiração, 06/12/2026"
+        aria-label="Buscar Links"
         autoComplete="off"
         spellCheck={false}
-        aria-describedby={statusId}
-        className="max-w-xl"
+        className="h-10 w-full"
       />
-      <p
-        id={statusId}
-        role="status"
-        aria-live="polite"
-        className="text-sm text-zinc-500 dark:text-zinc-400"
-      >
-        {statusMessage}
-      </p>
-    </section>
+    </div>
+  );
+}
+
+function LinksListFiltersStatus({ message }: { message: string }) {
+  const statusId = useId();
+
+  return (
+    <p
+      id={statusId}
+      role="status"
+      aria-live="polite"
+      className="text-sm text-zinc-500 dark:text-zinc-400"
+    >
+      {message}
+    </p>
   );
 }
 
@@ -328,11 +338,22 @@ export function LinksList({
   emptyAction,
   pagination,
   searchQuery: committedSearchQuery,
+  tagFilterIds: committedTagFilterIds,
+  tags,
   openCreateDialog = false,
 }: LinksListProps) {
   const router = useRouter();
   const [draftSearchQuery, setDraftSearchQuery] =
     useState(committedSearchQuery);
+
+  const activeTagNames = useMemo(
+    () =>
+      committedTagFilterIds
+        .map((id) => tags.find((tag) => tag.id === id)?.name)
+        .filter((name): name is string => Boolean(name))
+        .toSorted((a, b) => a.localeCompare(b, "pt-BR")),
+    [committedTagFilterIds, tags],
+  );
 
   useEffect(() => {
     const normalizedDraft = draftSearchQuery.trim();
@@ -344,13 +365,31 @@ export function LinksList({
         buildLinksListHref({
           page: 1,
           q: normalizedDraft,
+          tagIds: committedTagFilterIds,
           criar: openCreateDialog,
         }),
       );
     }, 350);
 
     return () => window.clearTimeout(timeoutId);
-  }, [draftSearchQuery, committedSearchQuery, router, openCreateDialog]);
+  }, [
+    draftSearchQuery,
+    committedSearchQuery,
+    committedTagFilterIds,
+    router,
+    openCreateDialog,
+  ]);
+
+  const handleTagFilterChange = (tagIds: string[]) => {
+    router.replace(
+      buildLinksListHref({
+        page: 1,
+        q: committedSearchQuery,
+        tagIds,
+        criar: openCreateDialog,
+      }),
+    );
+  };
 
   const rows = useMemo(
     () => mapLinkRows(links, shortLinkPrefix),
@@ -371,18 +410,27 @@ export function LinksList({
       ? `${rangeStart}–${rangeEnd}`
       : `${rows.length} nesta visualização`;
 
+  const tagFilterNote =
+    activeTagNames.length > 0
+      ? ` Tags: ${activeTagNames.map((name) => `“${name}”`).join(", ")} (qualquer uma).`
+      : "";
+
   const searchStatusMessage =
-    committedSearchQuery.trim().length > 0
+    committedSearchQuery.trim().length > 0 || activeTagNames.length > 0
       ? pagination.totalCount === 0
-        ? "Nenhum link corresponde à busca."
-        : `Encontrados ${pagination.totalCount} links. Nesta página: ${rangeLabel}.`
+        ? `Nenhum link encontrado.${tagFilterNote}`
+        : `Encontrados ${pagination.totalCount} links. Nesta página: ${rangeLabel}.${tagFilterNote}`
       : pagination.totalCount === 0
         ? "Nenhum link cadastrado."
         : pagination.page === null
-          ? `Total de ${pagination.totalCount} links (${pagination.totalPages} páginas). ${rangeLabel}. Busca no servidor: título, slug, destino, tags, data de criação (dd/mm/aaaa) e “sem expiração”.`
-          : `Mostrando ${rangeLabel} de ${pagination.totalCount} links (${pagination.totalPages} páginas). Busca no servidor: título, slug, destino, tags, data de criação (dd/mm/aaaa) e “sem expiração”.`;
+          ? `Total de ${pagination.totalCount} links (${pagination.totalPages} páginas). ${rangeLabel}. Buscar links consulta título, slug, destino, tags, data de criação (dd/mm/aaaa) e “sem expiração”. Use o filtro por tag para restringir por etiqueta cadastrada.`
+          : `Mostrando ${rangeLabel} de ${pagination.totalCount} links (${pagination.totalPages} páginas). Buscar links consulta título, slug, destino, tags, data de criação (dd/mm/aaaa) e “sem expiração”.`;
 
-  if (pagination.totalCount === 0 && !committedSearchQuery.trim()) {
+  if (
+    pagination.totalCount === 0 &&
+    !committedSearchQuery.trim() &&
+    committedTagFilterIds.length === 0
+  ) {
     return (
       <section className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-6 py-14 text-center dark:border-zinc-700 dark:bg-zinc-900/30">
         <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
@@ -400,11 +448,25 @@ export function LinksList({
 
   return (
     <div className="min-w-0">
-      <LinksSearchBar
-        value={draftSearchQuery}
-        onChange={setDraftSearchQuery}
-        statusMessage={searchStatusMessage}
-      />
+      <section
+        className="mb-4 space-y-2"
+        aria-label="Buscar links e filtrar por tag"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
+          <LinksSearchField
+            value={draftSearchQuery}
+            onChange={setDraftSearchQuery}
+          />
+          <div className="w-full shrink-0 sm:w-72 lg:w-80">
+            <LinksTagFilter
+              tags={tags}
+              value={committedTagFilterIds}
+              onChange={handleTagFilterChange}
+            />
+          </div>
+        </div>
+        <LinksListFiltersStatus message={searchStatusMessage} />
+      </section>
 
       {rows.length === 0 ? (
         <section className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900/30">
@@ -412,14 +474,18 @@ export function LinksList({
             Nenhum link encontrado
           </p>
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Não há resultados para &ldquo;{committedSearchQuery.trim()}&rdquo;.
-            Tente outro termo ou limpe a busca.
+            {committedSearchQuery.trim()
+              ? `Não há resultados para “${committedSearchQuery.trim()}”.`
+              : activeTagNames.length > 0
+                ? `Nenhum link com as tags selecionadas.`
+                : "Ajuste a busca ou o filtro de tag."}{" "}
+            Tente outro termo ou limpe os filtros.
           </p>
           <a
             href={buildLinksListHref({ criar: openCreateDialog })}
             className="mt-4 inline-block text-sm font-medium text-zinc-900 underline underline-offset-2 dark:text-zinc-100"
           >
-            Limpar busca
+            Limpar busca e filtros
           </a>
         </section>
       ) : (
@@ -434,6 +500,7 @@ export function LinksList({
             hasNextPage={pagination.hasNextPage}
             pageCursors={pagination.pageCursors}
             searchQuery={committedSearchQuery}
+            tagFilterIds={committedTagFilterIds}
             openCreateDialog={openCreateDialog}
           />
         </>

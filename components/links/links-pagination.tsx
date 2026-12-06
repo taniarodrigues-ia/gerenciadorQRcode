@@ -21,6 +21,7 @@ type LinksPaginationProps = {
     last: LinksPageCursor;
   } | null;
   searchQuery: string;
+  tagFilterIds?: string[];
   openCreateDialog?: boolean;
 };
 
@@ -35,6 +36,7 @@ export function LinksPagination({
   hasNextPage,
   pageCursors,
   searchQuery,
+  tagFilterIds = [],
   openCreateDialog = false,
 }: LinksPaginationProps) {
   const visiblePages = useMemo(
@@ -44,6 +46,7 @@ export function LinksPagination({
 
   const hrefOptions = {
     q: searchQuery,
+    tagIds: tagFilterIds,
     criar: openCreateDialog,
   };
 

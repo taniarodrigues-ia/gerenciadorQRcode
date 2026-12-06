@@ -38,6 +38,7 @@ export type ListLinksPageResult = {
   pageSize: number;
   totalPages: number;
   searchQuery: string;
+  tagFilterIds: string[];
   paginationMode: "offset" | "cursor";
   hasPrevPage: boolean;
   hasNextPage: boolean;
@@ -103,6 +104,42 @@ async function findLinkIdsByTagName(
   return [...new Set((data ?? []).map((row) => row.link_id))];
 }
 
+async function findLinkIdsByTagIds(
+  supabase: SupabaseClient<Database>,
+  tagIds: string[],
+): Promise<string[]> {
+  if (tagIds.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("link_tags")
+    .select("link_id")
+    .in("tag_id", tagIds);
+
+  if (error) return [];
+
+  return [...new Set((data ?? []).map((row) => row.link_id))];
+}
+
+function emptyListLinksPageResult(options: {
+  pageSize: number;
+  searchQuery: string;
+  tagFilterIds: string[];
+}): ListLinksPageResult {
+  return {
+    items: [],
+    totalCount: 0,
+    page: null,
+    pageSize: options.pageSize,
+    totalPages: 1,
+    searchQuery: options.searchQuery,
+    tagFilterIds: options.tagFilterIds,
+    paginationMode: "offset",
+    hasPrevPage: false,
+    hasNextPage: false,
+    pageCursors: null,
+  };
+}
+
 function buildSearchOrFilter(
   rawQuery: string,
   tagLinkIds: string[],
@@ -142,22 +179,46 @@ function applySearchFilter<T extends { or: (filter: string) => T }>(
   return query;
 }
 
+function applyTagIdFilter<Q>(
+  query: Q & { in: (column: string, values: string[]) => Q },
+  linkIdsForTag: string[] | null,
+): Q {
+  if (linkIdsForTag === null) {
+    return query;
+  }
+  return query.in("id", linkIdsForTag);
+}
+
 export async function listLinksPage(options?: {
   page?: number;
   pageSize?: number;
   q?: string;
+  tagIds?: string[];
   after?: LinksPageCursor | null;
   before?: LinksPageCursor | null;
 }): Promise<ListLinksPageResult> {
   const pageSize = options?.pageSize ?? LINKS_PAGE_SIZE;
   const requestedPage = options?.page ?? 1;
   const searchQuery = options?.q?.trim() ?? "";
+  const tagFilterIds = [...new Set(options?.tagIds ?? [])];
   const afterCursor = options?.after ?? null;
   const beforeCursor = options?.before ?? null;
   const cursorActive = Boolean(afterCursor ?? beforeCursor);
   const fetchLimit = pageSize + 1;
 
   const supabase = await createClient();
+
+  let linkIdsForTagFilter: string[] | null = null;
+  if (tagFilterIds.length > 0) {
+    linkIdsForTagFilter = await findLinkIdsByTagIds(supabase, tagFilterIds);
+    if (linkIdsForTagFilter.length === 0) {
+      return emptyListLinksPageResult({
+        pageSize,
+        searchQuery,
+        tagFilterIds,
+      });
+    }
+  }
 
   const tagLinkIds = searchQuery
     ? await findLinkIdsByTagName(supabase, escapeIlikePattern(searchQuery))
@@ -170,9 +231,11 @@ export async function listLinksPage(options?: {
     .select("id", { count: "exact", head: true });
 
   countQuery = applySearchFilter(countQuery, orFilter);
+  countQuery = applyTagIdFilter(countQuery, linkIdsForTagFilter);
 
   let dataQuery = supabase.from("links").select(linkSelect);
   dataQuery = applySearchFilter(dataQuery, orFilter);
+  dataQuery = applyTagIdFilter(dataQuery, linkIdsForTagFilter);
 
   if (afterCursor) {
     dataQuery = dataQuery
@@ -235,6 +298,7 @@ export async function listLinksPage(options?: {
         .order("id", { ascending: false })
         .range(from, from + pageSize - 1);
       refetchQuery = applySearchFilter(refetchQuery, orFilter);
+      refetchQuery = applyTagIdFilter(refetchQuery, linkIdsForTagFilter);
       const { data: refetched, error: refetchError } = await refetchQuery;
       if (refetchError) {
         throw new Error(refetchError.message);
@@ -258,6 +322,7 @@ export async function listLinksPage(options?: {
         pageSize,
         totalPages,
         searchQuery,
+        tagFilterIds,
         paginationMode,
         hasPrevPage: page > 1,
         hasNextPage: page < totalPages,
@@ -283,6 +348,7 @@ export async function listLinksPage(options?: {
     pageSize,
     totalPages,
     searchQuery,
+    tagFilterIds,
     paginationMode,
     hasPrevPage,
     hasNextPage,

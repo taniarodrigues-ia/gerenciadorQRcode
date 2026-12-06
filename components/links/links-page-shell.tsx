@@ -33,6 +33,7 @@ type LinksPageShellProps = {
     } | null;
   };
   searchQuery: string;
+  tagFilterIds: string[];
   defaultOpenCreate?: boolean;
 };
 
@@ -43,6 +44,7 @@ export function LinksPageShell({
   totalLabel,
   pagination,
   searchQuery,
+  tagFilterIds,
   defaultOpenCreate = false,
 }: LinksPageShellProps) {
   return (
@@ -92,12 +94,14 @@ export function LinksPageShell({
           </div>
 
           <LinksList
-            key={searchQuery}
+            key={`${searchQuery}|${tagFilterIds.join(",")}`}
             links={links}
             shortLinkPrefix={shortLinkPrefix}
             emptyAction={<CreateLinkButton />}
             pagination={pagination}
             searchQuery={searchQuery}
+            tagFilterIds={tagFilterIds}
+            tags={tags}
             openCreateDialog={defaultOpenCreate}
           />
         </div>

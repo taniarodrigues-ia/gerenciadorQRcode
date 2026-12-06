@@ -5,7 +5,7 @@ Gerenciador de links curtos para QR Code, feito com **Next.js 16**, **TypeScript
 ## O que já existe
 
 - Tabela `links` (migration em `supabase/migrations/`)
-- Tela **Novo link** em `/links/novo`
+- Tela **Novo link** em `/` e `/links/new`
 - Redirecionamento público em `/r/[slug]` (para testar o link curto)
 
 ## Configuração
@@ -33,7 +33,17 @@ Ou cole o conteúdo de `supabase/migrations/20251205194000_create_links.sql` no 
 npm run dev
 ```
 
-Abra [http://localhost:3000/links/novo](http://localhost:3000/links/novo).
+Abra [http://localhost:3000](http://localhost:3000) (ou `/links/new`).
+
+## Para agentes de IA
+
+Se você for um assistente automatizado (Cursor, Codex, Claude Code, etc.), siga o fluxo do repositório antes de alterar código ou produção:
+
+- **Workflow completo:** [docs/WORKFLOW.md](docs/WORKFLOW.md) — branch, PR, validação (preview ou local), merge na `main` quando os checks passarem (não deixar parado “aguardando merge” salvo pedido explícito).
+- **Contexto do app e stack:** [AGENTS.md](AGENTS.md).
+- **Este projeto no Cursor:** regra em `.cursor/rules/qr-links-workflow.mdc` (GitHub, Vercel, Supabase).
+- **Produção:** merge na `main` → deploy em https://gerenciador-qr-code.vercel.app (projeto Vercel `gerenciador-qr-code`).
+- **Banco:** migrations novas só em `supabase/migrations/`; não editar migrations antigas.
 
 ## Próximos passos (sugeridos)
 

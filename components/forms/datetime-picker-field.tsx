@@ -12,6 +12,9 @@ import {
   isSameDay,
   startOfDay,
 } from "@/lib/datetime-picker";
+import { FieldCallout } from "@/components/ui/field-callout";
+import { RequiredLabelHint } from "@/components/forms/required-label-hint";
+import { requiredFieldMessages } from "@/lib/required-field-messages";
 import { toast } from "@/lib/toast";
 import { cn, toDatetimeLocalValue } from "@/lib/utils";
 
@@ -57,6 +60,7 @@ export function DatetimePickerField({
   const rootRef = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [requiredHint, setRequiredHint] = useState<string | null>(null);
 
   const initialDraft = value ?? minDateTime;
   const [viewYear, setViewYear] = useState(initialDraft.getFullYear());
@@ -70,7 +74,7 @@ export function DatetimePickerField({
     [viewMonth, viewYear],
   );
 
-  const displayError = error ?? localError ?? undefined;
+  const displayError = error ?? localError ?? requiredHint ?? undefined;
 
   useEffect(() => {
     if (!open) return;
@@ -78,12 +82,15 @@ export function DatetimePickerField({
     function handlePointerDown(event: MouseEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
         setOpen(false);
+        if (required && !value) {
+          setRequiredHint(requiredFieldMessages.expiresAt);
+        }
       }
     }
 
     document.addEventListener("mousedown", handlePointerDown);
     return () => document.removeEventListener("mousedown", handlePointerDown);
-  }, [open]);
+  }, [open, required, value]);
 
   function openPicker() {
     const base = value ?? minDateTime;
@@ -126,6 +133,7 @@ export function DatetimePickerField({
 
     onChange(candidate);
     setLocalError(null);
+    setRequiredHint(null);
     setOpen(false);
     toast.success(
       `Expiração definida para ${formatDatetimeDisplay(candidate)}.`,
@@ -135,19 +143,31 @@ export function DatetimePickerField({
   function clearSelection() {
     onChange(null);
     setLocalError(null);
+    setRequiredHint(null);
     setOpen(false);
     toast.info("Data de expiração removida.");
   }
 
   return (
     <section className="space-y-2" ref={rootRef}>
-      <Label htmlFor={fieldId}>{label}</Label>
+      <Label htmlFor={fieldId}>
+        {label}
+        {required ? <RequiredLabelHint /> : null}
+      </Label>
 
       <section className="relative">
         <button
           id={fieldId}
           type="button"
           onClick={openPicker}
+          onBlur={(event) => {
+            if (rootRef.current?.contains(event.relatedTarget as Node)) {
+              return;
+            }
+            if (required && !value) {
+              setRequiredHint(requiredFieldMessages.expiresAt);
+            }
+          }}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-invalid={Boolean(displayError)}
@@ -300,9 +320,11 @@ export function DatetimePickerField({
       ) : null}
 
       {displayError ? (
-        <p id={`${fieldId}-error`} className="text-sm text-red-600">
-          {displayError}
-        </p>
+        <FieldCallout
+          id={`${fieldId}-error`}
+          message={displayError}
+          className="max-w-md"
+        />
       ) : null}
     </section>
   );

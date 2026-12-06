@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { createLink, type CreateLinkState } from "@/app/actions/create-link";
 import { notifyCreateLinkState } from "@/lib/create-link-toast";
 import { toast } from "@/lib/toast";
@@ -10,10 +10,14 @@ import { Label } from "@/components/ui/label";
 import { CustomSlugField } from "@/components/forms/custom-slug-field";
 import { DestinationUrlField } from "@/components/forms/destination-url-field";
 import { LinkExpirationFields } from "@/components/forms/link-expiration-fields";
+import { RequiredLabelHint } from "@/components/forms/required-label-hint";
 import {
   TagMultiSelect,
   type TagOption,
 } from "@/components/forms/tag-multi-select";
+import { FieldCallout } from "@/components/ui/field-callout";
+import { requiredFieldMessages } from "@/lib/required-field-messages";
+import { cn } from "@/lib/utils";
 
 const initialState: CreateLinkState = { status: "idle" };
 
@@ -39,7 +43,17 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
     );
 
   const lastNotifiedKey = useRef("idle");
+  const lastResetShortUrl = useRef<string | null>(null);
   const wasPending = useRef(false);
+  const [formResetKey, setFormResetKey] = useState(0);
+  const [hideSuccessSummary, setHideSuccessSummary] = useState(false);
+  const [titleHint, setTitleHint] = useState<string | null>(null);
+
+  const showSuccessSummary = state.status === "success" && !hideSuccessSummary;
+
+  const titleServerError =
+    state.status === "error" ? state.fieldErrors?.title?.[0] : undefined;
+  const titleCallout = titleServerError ?? titleHint;
 
   useEffect(() => {
     if (isPending && !wasPending.current) {
@@ -64,11 +78,38 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
     notifyCreateLinkState(state);
   }, [state]);
 
+  useEffect(() => {
+    if (state.status !== "success") return;
+    if (lastResetShortUrl.current === state.data.shortUrl) return;
+
+    lastResetShortUrl.current = state.data.shortUrl;
+    setFormResetKey((current) => current + 1);
+    setTitleHint(null);
+    setHideSuccessSummary(false);
+  }, [state]);
+
+  function dismissSuccessSummaryIfVisible() {
+    if (state.status === "success") {
+      setHideSuccessSummary(true);
+    }
+  }
+
   return (
     <div className="space-y-8">
-      <form action={formAction} className="space-y-5">
+      <form
+        key={formResetKey}
+        action={formAction}
+        className="space-y-5"
+        noValidate
+        onFocusCapture={dismissSuccessSummaryIfVisible}
+        onInput={dismissSuccessSummaryIfVisible}
+        onChangeCapture={dismissSuccessSummaryIfVisible}
+      >
         <div className="space-y-2">
-          <Label htmlFor="title">Título</Label>
+          <Label htmlFor="title">
+            Título
+            <RequiredLabelHint />
+          </Label>
           <Input
             id="title"
             name="title"
@@ -76,19 +117,26 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
             autoComplete="off"
             maxLength={120}
             required
-            aria-invalid={Boolean(
-              state.status === "error" && state.fieldErrors?.title,
+            onChange={() => setTitleHint(null)}
+            onBlur={(event) => {
+              if (!event.target.value.trim()) {
+                setTitleHint(requiredFieldMessages.title);
+                return;
+              }
+              setTitleHint(null);
+            }}
+            className={cn(
+              titleCallout && "border-red-400 focus-visible:ring-red-200",
             )}
-            aria-describedby={
-              state.status === "error" && state.fieldErrors?.title
-                ? "title-error"
-                : undefined
-            }
+            aria-invalid={Boolean(titleCallout)}
+            aria-describedby={titleCallout ? "title-callout" : undefined}
           />
-          {state.status === "error" && state.fieldErrors?.title?.[0] ? (
-            <p id="title-error" className="text-sm text-red-600">
-              {state.fieldErrors.title[0]}
-            </p>
+          {titleCallout ? (
+            <FieldCallout
+              id="title-callout"
+              message={titleCallout}
+              className="max-w-md"
+            />
           ) : null}
         </div>
 
@@ -137,7 +185,7 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
         </Button>
       </form>
 
-      {state.status === "success" ? (
+      {showSuccessSummary ? (
         <section
           aria-live="polite"
           className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-100"

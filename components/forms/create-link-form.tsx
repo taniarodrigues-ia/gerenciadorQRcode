@@ -1,10 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import {
-  createLink,
-  type CreateLinkState,
-} from "@/app/actions/create-link";
+import { createLink, type CreateLinkState } from "@/app/actions/create-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,8 +18,8 @@ export function CreateLinkForm() {
     state.status === "error" &&
     Boolean(
       state.fieldErrors?.title ||
-        state.fieldErrors?.destinationUrl ||
-        state.fieldErrors?.customSlug,
+      state.fieldErrors?.destinationUrl ||
+      state.fieldErrors?.customSlug,
     );
 
   return (
@@ -37,7 +34,9 @@ export function CreateLinkForm() {
             autoComplete="off"
             maxLength={120}
             required
-            aria-invalid={Boolean(state.status === "error" && state.fieldErrors?.title)}
+            aria-invalid={Boolean(
+              state.status === "error" && state.fieldErrors?.title,
+            )}
             aria-describedby={
               state.status === "error" && state.fieldErrors?.title
                 ? "title-error"
@@ -70,7 +69,8 @@ export function CreateLinkForm() {
                 : undefined
             }
           />
-          {state.status === "error" && state.fieldErrors?.destinationUrl?.[0] ? (
+          {state.status === "error" &&
+          state.fieldErrors?.destinationUrl?.[0] ? (
             <p id="destination-url-error" className="text-sm text-red-600">
               {state.fieldErrors.destinationUrl[0]}
             </p>

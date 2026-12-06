@@ -7,11 +7,12 @@ export async function GET(
 ) {
   const { slug } = await context.params;
 
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 32) {
-    return NextResponse.json(
-      { error: "Código inválido." },
-      { status: 400 },
-    );
+  if (
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
+    slug.length < 3 ||
+    slug.length > 32
+  ) {
+    return NextResponse.json({ error: "Código inválido." }, { status: 400 });
   }
 
   const supabase = await createClient();
@@ -26,7 +27,10 @@ export async function GET(
   }
 
   if (!data) {
-    return NextResponse.json({ error: "Link não encontrado." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Link não encontrado." },
+      { status: 404 },
+    );
   }
 
   return NextResponse.redirect(data.destination_url, { status: 302 });

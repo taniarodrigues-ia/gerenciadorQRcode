@@ -25,10 +25,13 @@ jobs:
           cache: npm
 
       - name: Instalar dependências
+        id: install
         run: npm ci
 
       - name: Rodar o ESLint
         run: npm run lint
 
       - name: Verificar formatação com o Prettier
+        # Roda mesmo se o ESLint falhar, para mostrar todos os problemas de uma vez.
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run format:check

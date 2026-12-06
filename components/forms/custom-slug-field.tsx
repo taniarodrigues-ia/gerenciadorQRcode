@@ -12,6 +12,7 @@ import {
   SLUG_CHECK_DEBOUNCE_MS,
   type SlugCheckPayload,
 } from "@/lib/slug-check-client";
+import { toast } from "@/lib/toast";
 import { cn, stripShortLinkPrefixForInput } from "@/lib/utils";
 
 type CustomSlugFieldProps = {
@@ -37,6 +38,7 @@ export function CustomSlugField({
   const [checkTrigger, setCheckTrigger] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const immediateCheckRef = useRef(false);
+  const lastSlugToastKey = useRef("");
   const statusId = useId();
 
   const parsedSlug = useMemo(() => customSlugSchema.safeParse(slug), [slug]);
@@ -192,6 +194,31 @@ export function CustomSlugField({
     immediateCheckRef.current = immediate;
     setCheckTrigger((current) => current + 1);
   }
+
+  useEffect(() => {
+    if (rateLimitMessage) {
+      const key = `rate:${rateLimitMessage}`;
+      if (lastSlugToastKey.current === key) return;
+      lastSlugToastKey.current = key;
+      toast.warning(rateLimitMessage);
+      return;
+    }
+
+    if (!resolvedSlugCheck || resolvedSlugCheck.status === "checking") return;
+
+    const key = `${resolvedSlugCheck.slug}:${resolvedSlugCheck.status}`;
+    if (lastSlugToastKey.current === key) return;
+    lastSlugToastKey.current = key;
+
+    if (resolvedSlugCheck.status === "available") {
+      toast.success("Slug disponível.");
+      return;
+    }
+
+    if (resolvedSlugCheck.status === "taken") {
+      toast.error(slugUnavailableMessage);
+    }
+  }, [rateLimitMessage, resolvedSlugCheck]);
 
   return (
     <div className="space-y-2">

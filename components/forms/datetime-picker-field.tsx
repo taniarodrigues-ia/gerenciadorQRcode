@@ -12,6 +12,7 @@ import {
   isSameDay,
   startOfDay,
 } from "@/lib/datetime-picker";
+import { toast } from "@/lib/toast";
 import { cn, toDatetimeLocalValue } from "@/lib/utils";
 
 type DatetimePickerFieldProps = {
@@ -117,19 +118,25 @@ export function DatetimePickerField({
     );
 
     if (candidate.getTime() <= Date.now()) {
-      setLocalError("Escolha um horário futuro (não pode ser agora).");
+      const message = "Escolha um horário futuro (não pode ser agora).";
+      setLocalError(message);
+      toast.error(message);
       return;
     }
 
     onChange(candidate);
     setLocalError(null);
     setOpen(false);
+    toast.success(
+      `Expiração definida para ${formatDatetimeDisplay(candidate)}.`,
+    );
   }
 
   function clearSelection() {
     onChange(null);
     setLocalError(null);
     setOpen(false);
+    toast.info("Data de expiração removida.");
   }
 
   return (

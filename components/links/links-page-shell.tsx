@@ -36,7 +36,7 @@ export function LinksPageShell({
       defaultOpen={defaultOpenCreate}
     >
       <div className="min-h-full bg-white px-4 py-8 text-zinc-900 sm:px-8 sm:py-10 dark:bg-zinc-950 dark:text-zinc-100">
-        <div className="mx-auto w-full min-w-0 max-w-6xl">
+        <div className="mx-auto w-full min-w-0 max-w-[88rem]">
           <header className="mb-8 flex flex-col gap-4 sm:mb-10 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500 dark:text-zinc-400">

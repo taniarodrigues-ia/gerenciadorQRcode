@@ -1,18 +1,13 @@
-import { CreateLinkForm } from "@/components/forms/create-link-form";
-import { createClient } from "@/lib/supabase/server";
+import { Suspense } from "react";
+import { NewLinkFormLoader } from "@/components/forms/new-link-form-loader";
+import { NewLinkFormSkeleton } from "@/components/forms/new-link-form-skeleton";
 
 export const metadata = {
   title: "Novo link | QR Link Manager",
   description: "Cadastre um link curto para gerar QR Code.",
 };
 
-export default async function NewLinkPage() {
-  const supabase = await createClient();
-  const { data: tags } = await supabase
-    .from("tags")
-    .select("id, name")
-    .order("name", { ascending: true });
-
+export default function NewLinkPage() {
   return (
     <div className="min-h-full bg-zinc-100 px-4 py-10 text-zinc-900 sm:px-6">
       <div className="mx-auto w-full max-w-lg">
@@ -36,7 +31,9 @@ export default async function NewLinkPage() {
             </p>
           </div>
 
-          <CreateLinkForm tags={tags ?? []} />
+          <Suspense fallback={<NewLinkFormSkeleton />}>
+            <NewLinkFormLoader />
+          </Suspense>
         </section>
       </div>
     </div>

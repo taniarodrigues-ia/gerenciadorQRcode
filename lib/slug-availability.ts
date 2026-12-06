@@ -9,6 +9,7 @@ export type SlugAvailabilityResult =
 
 export async function checkSlugAvailability(
   slug: string,
+  options?: { excludeLinkId?: string },
 ): Promise<SlugAvailabilityResult> {
   const parsed = customSlugSchema.safeParse(slug);
   if (!parsed.success) {
@@ -34,7 +35,11 @@ export async function checkSlugAvailability(
     throw new Error(error.message);
   }
 
-  const result = data
+  const takenByOther =
+    data != null &&
+    (!options?.excludeLinkId || data.id !== options.excludeLinkId);
+
+  const result = takenByOther
     ? ({ status: "taken" } as const)
     : ({ status: "available" } as const);
 

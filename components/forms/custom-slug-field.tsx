@@ -20,6 +20,8 @@ import { cn, stripShortLinkPrefixForInput } from "@/lib/utils";
 type CustomSlugFieldProps = {
   shortLinkPrefix: string;
   error?: string;
+  defaultSlug?: string;
+  excludeLinkId?: string;
 };
 
 type AsyncSlugCheck = {
@@ -33,8 +35,10 @@ const shellClassName =
 export function CustomSlugField({
   shortLinkPrefix,
   error,
+  defaultSlug = "",
+  excludeLinkId,
 }: CustomSlugFieldProps) {
-  const [slug, setSlug] = useState("");
+  const [slug, setSlug] = useState(defaultSlug);
   const [asyncCheck, setAsyncCheck] = useState<AsyncSlugCheck | null>(null);
   const [rateLimitMessage, setRateLimitMessage] = useState("");
   const [checkTrigger, setCheckTrigger] = useState(0);
@@ -163,8 +167,14 @@ export function CustomSlugField({
 
       void (async () => {
         try {
+          const checkParams = new URLSearchParams({
+            slug: slugToCheck,
+          });
+          if (excludeLinkId) {
+            checkParams.set("excludeLinkId", excludeLinkId);
+          }
           const response = await fetch(
-            `/api/slugs/check?slug=${encodeURIComponent(slugToCheck)}`,
+            `/api/slugs/check?${checkParams.toString()}`,
             { signal: controller.signal },
           );
           const payload = (await response.json()) as SlugCheckPayload;
@@ -210,7 +220,7 @@ export function CustomSlugField({
       controller.abort();
       window.clearTimeout(timeoutId);
     };
-  }, [validatedSlug, checkTrigger]);
+  }, [validatedSlug, checkTrigger, excludeLinkId]);
 
   function requestSlugCheck(immediate: boolean) {
     if (!validatedSlug) return;

@@ -10,13 +10,17 @@ import { cn } from "@/lib/utils";
 
 type DestinationUrlFieldProps = {
   error?: string;
+  defaultHost?: string;
 };
 
 const shellClassName =
   "flex h-11 w-full overflow-hidden rounded-lg border border-zinc-300 bg-white text-sm text-zinc-900 shadow-sm transition-colors focus-within:ring-2 focus-within:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:focus-within:ring-zinc-100/15";
 
-export function DestinationUrlField({ error }: DestinationUrlFieldProps) {
-  const [host, setHost] = useState("");
+export function DestinationUrlField({
+  error,
+  defaultHost = "",
+}: DestinationUrlFieldProps) {
+  const [host, setHost] = useState(defaultHost);
   const [localHint, setLocalHint] = useState<string | null>(null);
 
   const calloutMessage = error ?? localHint;

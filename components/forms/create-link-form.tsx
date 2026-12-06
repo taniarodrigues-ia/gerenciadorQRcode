@@ -2,7 +2,10 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createLink, type CreateLinkState } from "@/app/actions/create-link";
+import { updateLink, type UpdateLinkState } from "@/app/actions/update-link";
 import { notifyCreateLinkState } from "@/lib/create-link-toast";
+import { notifyUpdateLinkState } from "@/lib/update-link-toast";
+import type { LinkFormInitial } from "@/lib/links/link-form-initial";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,18 +22,43 @@ import { FieldCallout } from "@/components/ui/field-callout";
 import { requiredFieldMessages } from "@/lib/required-field-messages";
 import { cn } from "@/lib/utils";
 
-const initialState: CreateLinkState = { status: "idle" };
+const initialCreateState: CreateLinkState = { status: "idle" };
+const initialUpdateState: UpdateLinkState = { status: "idle" };
 
 type CreateLinkFormProps = {
   tags: TagOption[];
   shortLinkPrefix: string;
+  variant?: "page" | "dialog";
+  mode?: "create" | "edit";
+  initial?: LinkFormInitial;
+  onCreatedSuccess?: (data: {
+    shortUrl: string;
+    destinationUrl: string;
+  }) => void;
 };
 
-export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
-  const [state, formAction, isPending] = useActionState(
+export function CreateLinkForm({
+  tags,
+  shortLinkPrefix,
+  variant = "page",
+  mode = "create",
+  initial,
+  onCreatedSuccess,
+}: CreateLinkFormProps) {
+  const isEdit = mode === "edit";
+
+  const [createState, createAction, isCreatePending] = useActionState(
     createLink,
-    initialState,
+    initialCreateState,
   );
+  const [updateState, updateAction, isUpdatePending] = useActionState(
+    updateLink,
+    initialUpdateState,
+  );
+
+  const state = isEdit ? updateState : createState;
+  const formAction = isEdit ? updateAction : createAction;
+  const isPending = isEdit ? isUpdatePending : isCreatePending;
 
   const hasFieldErrors =
     state.status === "error" &&
@@ -44,12 +72,17 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
 
   const lastNotifiedKey = useRef("idle");
   const lastResetShortUrl = useRef<string | null>(null);
+  const lastDialogSuccessKey = useRef<string | null>(null);
   const wasPending = useRef(false);
   const [formResetKey, setFormResetKey] = useState(0);
   const [hideSuccessSummary, setHideSuccessSummary] = useState(false);
   const [titleHint, setTitleHint] = useState<string | null>(null);
 
-  const showSuccessSummary = state.status === "success" && !hideSuccessSummary;
+  const showSuccessSummary =
+    !isEdit &&
+    variant === "page" &&
+    state.status === "success" &&
+    !hideSuccessSummary;
 
   const titleServerError =
     state.status === "error" ? state.fieldErrors?.title?.[0] : undefined;
@@ -57,10 +90,10 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
 
   useEffect(() => {
     if (isPending && !wasPending.current) {
-      toast.info("Salvando link…");
+      toast.info(isEdit ? "Atualizando link…" : "Salvando link…");
     }
     wasPending.current = isPending;
-  }, [isPending]);
+  }, [isPending, isEdit]);
 
   useEffect(() => {
     if (state.status === "idle") {
@@ -70,34 +103,53 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
 
     const key =
       state.status === "success"
-        ? `success:${state.data.shortUrl}`
+        ? `success:${isEdit ? initial?.linkId : state.data.shortUrl}`
         : `error:${state.message}:${JSON.stringify(state.fieldErrors ?? {})}`;
 
     if (lastNotifiedKey.current === key) return;
     lastNotifiedKey.current = key;
-    notifyCreateLinkState(state);
-  }, [state]);
+
+    if (isEdit) {
+      notifyUpdateLinkState(state as UpdateLinkState);
+    } else {
+      notifyCreateLinkState(state as CreateLinkState);
+    }
+  }, [state, isEdit, initial?.linkId]);
 
   useEffect(() => {
-    if (state.status !== "success") return;
+    if (isEdit || state.status !== "success") return;
     if (lastResetShortUrl.current === state.data.shortUrl) return;
 
     lastResetShortUrl.current = state.data.shortUrl;
     setFormResetKey((current) => current + 1);
     setTitleHint(null);
     setHideSuccessSummary(false);
-  }, [state]);
+  }, [state, isEdit]);
+
+  useEffect(() => {
+    if (variant !== "dialog" || state.status !== "success") return;
+
+    const key = isEdit ? `edit:${initial?.linkId}` : state.data.shortUrl;
+    if (lastDialogSuccessKey.current === key) return;
+    lastDialogSuccessKey.current = key;
+    onCreatedSuccess?.(state.data);
+  }, [state, variant, onCreatedSuccess, isEdit, initial?.linkId]);
 
   function dismissSuccessSummaryIfVisible() {
+    if (variant === "dialog" || isEdit) return;
     if (state.status === "success") {
       setHideSuccessSummary(true);
     }
   }
 
+  const formInstanceKey = isEdit
+    ? `edit-${initial?.linkId ?? "unknown"}`
+    : `create-${formResetKey}`;
+
   return (
-    <div className="space-y-8">
+    <div className={variant === "dialog" ? "space-y-5" : "space-y-8"}>
       <form
-        key={formResetKey}
+        key={formInstanceKey}
         action={formAction}
         className="space-y-5"
         noValidate
@@ -105,6 +157,10 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
         onInput={dismissSuccessSummaryIfVisible}
         onChangeCapture={dismissSuccessSummaryIfVisible}
       >
+        {isEdit && initial ? (
+          <input type="hidden" name="linkId" value={initial.linkId} />
+        ) : null}
+
         <div className="space-y-2">
           <Label htmlFor="title">
             Título
@@ -114,6 +170,7 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
             id="title"
             name="title"
             placeholder="Primeiro link"
+            defaultValue={initial?.title}
             autoComplete="off"
             maxLength={120}
             required
@@ -141,6 +198,8 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
         </div>
 
         <DestinationUrlField
+          key={`dest-${formInstanceKey}`}
+          defaultHost={initial?.destinationHost}
           error={
             state.status === "error"
               ? state.fieldErrors?.destinationUrl?.[0]
@@ -149,7 +208,10 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
         />
 
         <CustomSlugField
+          key={`slug-${formInstanceKey}`}
           shortLinkPrefix={shortLinkPrefix}
+          defaultSlug={initial?.slug}
+          excludeLinkId={initial?.linkId}
           error={
             state.status === "error"
               ? state.fieldErrors?.customSlug?.[0]
@@ -158,7 +220,9 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
         />
 
         <TagMultiSelect
+          key={`tags-${formInstanceKey}`}
           tags={tags}
+          defaultSelectedIds={initial?.tagIds}
           error={
             state.status === "error"
               ? state.fieldErrors?.tagIds?.[0]
@@ -167,6 +231,8 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
         />
 
         <LinkExpirationFields
+          key={`exp-${formInstanceKey}`}
+          defaultExpiresAt={initial?.expiresAt}
           error={
             state.status === "error"
               ? state.fieldErrors?.expiresAt?.[0]
@@ -181,7 +247,11 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
         ) : null}
 
         <Button type="submit" disabled={isPending} className="w-full">
-          {isPending ? "Salvando…" : "Criar link"}
+          {isPending
+            ? "Salvando…"
+            : isEdit
+              ? "Salvar alterações"
+              : "Criar link"}
         </Button>
       </form>
 
@@ -199,19 +269,21 @@ export function CreateLinkForm({ tags, shortLinkPrefix }: CreateLinkFormProps) {
               Link curto
             </p>
             <code className="block overflow-x-auto rounded-lg bg-white/70 px-3 py-2 font-mono text-sm text-emerald-950">
-              {state.data.shortUrl}
+              {state.status === "success" ? state.data.shortUrl : ""}
             </code>
           </div>
           <p className="mt-3 text-sm">
             Destino:{" "}
-            <a
-              href={state.data.destinationUrl}
-              className="underline underline-offset-2"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {state.data.destinationUrl}
-            </a>
+            {state.status === "success" ? (
+              <a
+                href={state.data.destinationUrl}
+                className="underline underline-offset-2"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {state.data.destinationUrl}
+              </a>
+            ) : null}
           </p>
         </section>
       ) : null}

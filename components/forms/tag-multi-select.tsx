@@ -14,6 +14,7 @@ export type TagOption = {
 type TagMultiSelectProps = {
   tags: TagOption[];
   error?: string;
+  defaultSelectedIds?: string[];
 };
 
 function ChevronDownIcon({ className }: { className?: string }) {
@@ -33,13 +34,17 @@ function ChevronDownIcon({ className }: { className?: string }) {
   );
 }
 
-export function TagMultiSelect({ tags, error }: TagMultiSelectProps) {
+export function TagMultiSelect({
+  tags,
+  error,
+  defaultSelectedIds = [],
+}: TagMultiSelectProps) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>(defaultSelectedIds);
 
   const sortedTags = useMemo(
     () => tags.toSorted((a, b) => a.name.localeCompare(b.name, "pt-BR")),

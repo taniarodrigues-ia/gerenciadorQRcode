@@ -1,9 +1,16 @@
 export const LINKS_PAGE_SIZE = 25;
 
+/** Acima disso a UI usa cursor (keyset); offset só até esta página. */
+export const MAX_OFFSET_PAGE = 40;
+
 export function parseLinksPageParam(raw: string | undefined): number {
   const parsed = Number.parseInt(raw ?? "1", 10);
   if (!Number.isFinite(parsed) || parsed < 1) return 1;
-  return parsed;
+  return Math.min(parsed, MAX_OFFSET_PAGE);
+}
+
+export function shouldUseCursorPagination(totalPages: number): boolean {
+  return totalPages > MAX_OFFSET_PAGE;
 }
 
 export function getTotalPages(
@@ -19,6 +26,20 @@ export function getVisiblePageNumbers(
   currentPage: number,
   totalPages: number,
 ): Array<number | "ellipsis"> {
+  const cappedTotal = Math.min(totalPages, MAX_OFFSET_PAGE);
+
+  if (totalPages > MAX_OFFSET_PAGE) {
+    const pages = new Set<number>([
+      1,
+      currentPage,
+      currentPage - 1,
+      currentPage + 1,
+      2,
+      MAX_OFFSET_PAGE,
+    ]);
+    return buildVisiblePageList(pages, cappedTotal);
+  }
+
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, index) => index + 1);
   }
@@ -33,8 +54,15 @@ export function getVisiblePageNumbers(
     totalPages - 1,
   ]);
 
+  return buildVisiblePageList(pages, cappedTotal);
+}
+
+function buildVisiblePageList(
+  pages: Set<number>,
+  maxPage: number,
+): Array<number | "ellipsis"> {
   const sorted = [...pages]
-    .filter((page) => page >= 1 && page <= totalPages)
+    .filter((page) => page >= 1 && page <= maxPage)
     .toSorted((a, b) => a - b);
 
   const result: Array<number | "ellipsis"> = [];

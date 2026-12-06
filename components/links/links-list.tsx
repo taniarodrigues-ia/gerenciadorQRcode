@@ -19,10 +19,17 @@ type LinksListProps = {
   shortLinkPrefix: string;
   emptyAction?: ReactNode;
   pagination: {
-    page: number;
+    page: number | null;
     pageSize: number;
     totalCount: number;
     totalPages: number;
+    paginationMode: "offset" | "cursor";
+    hasPrevPage: boolean;
+    hasNextPage: boolean;
+    pageCursors: {
+      first: { createdAt: string; id: string };
+      last: { createdAt: string; id: string };
+    } | null;
   };
   searchQuery: string;
   openCreateDialog?: boolean;
@@ -351,29 +358,29 @@ export function LinksList({
   );
 
   const rangeStart =
-    pagination.totalCount === 0
-      ? 0
-      : (pagination.page - 1) * pagination.pageSize + 1;
-  const rangeEnd = Math.min(
-    pagination.page * pagination.pageSize,
-    pagination.totalCount,
-  );
+    pagination.page !== null && pagination.totalCount > 0
+      ? (pagination.page - 1) * pagination.pageSize + 1
+      : null;
+  const rangeEnd =
+    pagination.page !== null && pagination.totalCount > 0
+      ? Math.min(pagination.page * pagination.pageSize, pagination.totalCount)
+      : null;
+
+  const rangeLabel =
+    rangeStart !== null && rangeEnd !== null
+      ? `${rangeStart}–${rangeEnd}`
+      : `${rows.length} nesta visualização`;
 
   const searchStatusMessage =
     committedSearchQuery.trim().length > 0
       ? pagination.totalCount === 0
         ? "Nenhum link corresponde à busca."
-        : `Encontrados ${pagination.totalCount} links. Nesta página: ${rangeStart}–${rangeEnd}.`
+        : `Encontrados ${pagination.totalCount} links. Nesta página: ${rangeLabel}.`
       : pagination.totalCount === 0
         ? "Nenhum link cadastrado."
-        : `Mostrando ${rangeStart}–${rangeEnd} de ${pagination.totalCount} links (${pagination.totalPages} páginas). Busca no servidor: título, slug, destino, tags, data de criação (dd/mm/aaaa) e “sem expiração”.`;
-
-  const buildPageHref = (page: number) =>
-    buildLinksListHref({
-      page,
-      q: committedSearchQuery,
-      criar: openCreateDialog,
-    });
+        : pagination.page === null
+          ? `Total de ${pagination.totalCount} links (${pagination.totalPages} páginas). ${rangeLabel}. Busca no servidor: título, slug, destino, tags, data de criação (dd/mm/aaaa) e “sem expiração”.`
+          : `Mostrando ${rangeLabel} de ${pagination.totalCount} links (${pagination.totalPages} páginas). Busca no servidor: título, slug, destino, tags, data de criação (dd/mm/aaaa) e “sem expiração”.`;
 
   if (pagination.totalCount === 0 && !committedSearchQuery.trim()) {
     return (
@@ -422,7 +429,12 @@ export function LinksList({
           <LinksPagination
             page={pagination.page}
             totalPages={pagination.totalPages}
-            buildPageHref={buildPageHref}
+            paginationMode={pagination.paginationMode}
+            hasPrevPage={pagination.hasPrevPage}
+            hasNextPage={pagination.hasNextPage}
+            pageCursors={pagination.pageCursors}
+            searchQuery={committedSearchQuery}
+            openCreateDialog={openCreateDialog}
           />
         </>
       )}

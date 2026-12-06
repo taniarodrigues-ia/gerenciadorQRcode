@@ -1,0 +1,13 @@
+# Gerados ou mantidos por ferramentas
+package-lock.json
+skills-lock.json
+next-env.d.ts
+.next/
+out/
+build/
+supabase/.temp/
+
+# Skills de terceiros e arquivo reescrito pelo `next dev`
+.agents/
+.claude/
+AGENTS.md

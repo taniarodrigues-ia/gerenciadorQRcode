@@ -4,6 +4,7 @@ import { encodeLinksPageCursor } from "@/lib/links/pagination-cursor";
 export function buildLinksListHref(options: {
   page?: number;
   q?: string;
+  tagIds?: string[];
   criar?: boolean;
   after?: LinksPageCursor | null;
   before?: LinksPageCursor | null;
@@ -21,6 +22,15 @@ export function buildLinksListHref(options: {
   const query = options.q?.trim();
   if (query) {
     params.set("q", query);
+  }
+
+  if (options.tagIds?.length) {
+    for (const tagId of options.tagIds) {
+      const trimmed = tagId.trim();
+      if (trimmed) {
+        params.append("tag", trimmed);
+      }
+    }
   }
 
   if (options.criar) {

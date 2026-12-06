@@ -1,5 +1,9 @@
 import { LinksPageShell } from "@/components/links/links-page-shell";
 import { listLinksPage } from "@/lib/links/list-links";
+import {
+  filterKnownTagIds,
+  parseTagFilterParams,
+} from "@/lib/links/parse-tag-filter";
 import { decodeLinksPageCursor } from "@/lib/links/pagination-cursor";
 import { parseLinksPageParam } from "@/lib/links/pagination";
 import { listTags } from "@/lib/tags/list-tags";
@@ -19,6 +23,7 @@ export default async function LinksPage({
     q?: string;
     after?: string;
     before?: string;
+    tag?: string | string[];
   }>;
 }) {
   const params = await searchParams;
@@ -33,15 +38,19 @@ export default async function LinksPage({
   const after = decodedAfter ?? undefined;
   const before = decodedAfter ? undefined : (decodedBefore ?? undefined);
 
-  const [linksPage, tags] = await Promise.all([
-    listLinksPage({
-      page,
-      q: searchQuery,
-      after,
-      before,
-    }),
-    listTags(),
-  ]);
+  const tags = await listTags();
+  const tagFilterIds = filterKnownTagIds(
+    parseTagFilterParams(params.tag),
+    tags,
+  );
+
+  const linksPage = await listLinksPage({
+    page,
+    q: searchQuery,
+    after,
+    before,
+    tagIds: tagFilterIds,
+  });
 
   const totalLabel =
     linksPage.totalCount === 1
@@ -65,6 +74,7 @@ export default async function LinksPage({
         pageCursors: linksPage.pageCursors,
       }}
       searchQuery={linksPage.searchQuery}
+      tagFilterIds={linksPage.tagFilterIds}
       defaultOpenCreate={params.criar === "1"}
     />
   );

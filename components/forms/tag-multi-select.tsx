@@ -15,6 +15,14 @@ type TagMultiSelectProps = {
   tags: TagOption[];
   error?: string;
   defaultSelectedIds?: string[];
+  value?: string[];
+  onValueChange?: (ids: string[]) => void;
+  label?: string;
+  placeholder?: string;
+  showToasts?: boolean;
+  withFormFields?: boolean;
+  showSelectedChips?: boolean;
+  className?: string;
 };
 
 function ChevronDownIcon({ className }: { className?: string }) {
@@ -38,13 +46,35 @@ export function TagMultiSelect({
   tags,
   error,
   defaultSelectedIds = [],
+  value,
+  onValueChange,
+  label = "Tags (opcional)",
+  placeholder = "Selecionar tags",
+  showToasts = true,
+  withFormFields = true,
+  showSelectedChips = true,
+  className,
 }: TagMultiSelectProps) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
-  const [selectedIds, setSelectedIds] = useState<string[]>(defaultSelectedIds);
+  const isControlled = value !== undefined;
+  const [uncontrolledIds, setUncontrolledIds] =
+    useState<string[]>(defaultSelectedIds);
+  const selectedIds = isControlled ? value : uncontrolledIds;
+
+  function updateSelectedIds(
+    next: string[] | ((current: string[]) => string[]),
+  ) {
+    const resolved = typeof next === "function" ? next(selectedIds) : next;
+    if (isControlled) {
+      onValueChange?.(resolved);
+    } else {
+      setUncontrolledIds(resolved);
+    }
+  }
 
   const sortedTags = useMemo(
     () => tags.toSorted((a, b) => a.name.localeCompare(b.name, "pt-BR")),
@@ -71,7 +101,7 @@ export function TagMultiSelect({
 
   const triggerLabel =
     selectedTags.length === 0
-      ? "Selecionar tags"
+      ? placeholder
       : selectedTags.map((tag) => tag.name).join(", ");
 
   useEffect(() => {
@@ -89,32 +119,40 @@ export function TagMultiSelect({
 
   function toggleTag(id: string) {
     const tag = tags.find((item) => item.id === id);
-    setSelectedIds((current) => {
+    updateSelectedIds((current) => {
       const isSelected = current.includes(id);
       if (isSelected) {
-        toast.info(`Tag "${tag?.name ?? "Tag"}" removida.`);
-        return current.filter((value) => value !== id);
+        if (showToasts) {
+          toast.info(`Tag "${tag?.name ?? "Tag"}" removida.`);
+        }
+        return current.filter((item) => item !== id);
       }
-      toast.info(`Tag "${tag?.name ?? "Tag"}" adicionada.`);
+      if (showToasts) {
+        toast.info(`Tag "${tag?.name ?? "Tag"}" adicionada.`);
+      }
       return [...current, id];
     });
   }
 
   function removeTag(id: string) {
     const tag = tags.find((item) => item.id === id);
-    setSelectedIds((current) => current.filter((value) => value !== id));
-    toast.info(`Tag "${tag?.name ?? "Tag"}" removida.`);
+    updateSelectedIds((current) => current.filter((item) => item !== id));
+    if (showToasts) {
+      toast.info(`Tag "${tag?.name ?? "Tag"}" removida.`);
+    }
   }
 
   return (
-    <div className="space-y-2" ref={rootRef}>
-      <Label id={`${listId}-label`}>Tags (opcional)</Label>
+    <div className={cn("space-y-2", className)} ref={rootRef}>
+      <Label id={`${listId}-label`}>{label}</Label>
 
-      {selectedTags.map((tag) => (
-        <input key={tag.id} type="hidden" name="tagIds" value={tag.id} />
-      ))}
+      {withFormFields
+        ? selectedTags.map((tag) => (
+            <input key={tag.id} type="hidden" name="tagIds" value={tag.id} />
+          ))
+        : null}
 
-      {selectedTags.length > 0 ? (
+      {showSelectedChips && selectedTags.length > 0 ? (
         <ul className="flex flex-wrap gap-2" aria-label="Tags selecionadas">
           {selectedTags.map((tag) => (
             <li key={tag.id}>
@@ -146,7 +184,7 @@ export function TagMultiSelect({
           aria-describedby={error ? `${listId}-error` : undefined}
           onClick={() => setOpen((current) => !current)}
           className={cn(
-            "flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-left text-sm text-zinc-900 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-950 dark:focus-visible:ring-zinc-100/15",
+            "flex h-10 w-full items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-left text-sm text-zinc-900 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-900 dark:focus-visible:ring-zinc-100/15",
             error && "border-red-400 focus-visible:ring-red-200",
           )}
         >

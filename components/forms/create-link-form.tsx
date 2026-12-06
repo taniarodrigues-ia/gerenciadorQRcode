@@ -103,7 +103,10 @@ export function CreateLinkForm({ tags }: CreateLinkFormProps) {
             )}
             aria-describedby="custom-slug-help custom-slug-error"
           />
-          <p id="custom-slug-help" className="text-sm text-zinc-500">
+          <p
+            id="custom-slug-help"
+            className="text-sm text-zinc-500 dark:text-zinc-400"
+          >
             Letras minúsculas, números e hífens.
           </p>
           {state.status === "error" && state.fieldErrors?.customSlug?.[0] ? (
@@ -131,7 +134,7 @@ export function CreateLinkForm({ tags }: CreateLinkFormProps) {
         />
 
         {state.status === "error" && !hasFieldErrors ? (
-          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
             {state.message}
           </p>
         ) : null}
@@ -144,7 +147,7 @@ export function CreateLinkForm({ tags }: CreateLinkFormProps) {
       {state.status === "success" ? (
         <section
           aria-live="polite"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-100"
         >
           <h2 className="text-base font-semibold">Link criado</h2>
           <p className="mt-1 text-sm text-emerald-900/80">

@@ -23,10 +23,10 @@ export function LinkExpirationFields({ error }: LinkExpirationFieldsProps) {
     <section className="space-y-4">
       <header className="flex items-start justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-sm font-semibold text-zinc-900">
+          <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             Esse link expira?
           </p>
-          <p className="text-sm leading-relaxed text-zinc-600">
+          <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
             Defina quando o link deve deixar de funcionar.
           </p>
         </div>
@@ -44,10 +44,10 @@ export function LinkExpirationFields({ error }: LinkExpirationFieldsProps) {
             });
           }}
           className={cn(
-            "relative mt-0.5 inline-flex h-7 w-12 shrink-0 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10",
+            "relative mt-0.5 inline-flex h-7 w-12 shrink-0 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:focus-visible:ring-zinc-100/15",
             enabled
-              ? "border-zinc-900 bg-zinc-900"
-              : "border-zinc-300 bg-zinc-200",
+              ? "border-zinc-900 bg-zinc-900 dark:border-zinc-100 dark:bg-zinc-100"
+              : "border-zinc-300 bg-zinc-200 dark:border-zinc-600 dark:bg-zinc-700",
           )}
         >
           <span

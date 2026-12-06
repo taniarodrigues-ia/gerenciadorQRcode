@@ -134,9 +134,7 @@ export function DatetimePickerField({
 
   return (
     <section className="space-y-2" ref={rootRef}>
-      <Label htmlFor={fieldId} className="text-zinc-900">
-        {label}
-      </Label>
+      <Label htmlFor={fieldId}>{label}</Label>
 
       <section className="relative">
         <button
@@ -148,10 +146,10 @@ export function DatetimePickerField({
           aria-invalid={Boolean(displayError)}
           aria-describedby={displayError ? `${fieldId}-error` : undefined}
           className={cn(
-            "flex h-11 w-full items-center justify-between rounded-lg border border-zinc-300 bg-white px-3 text-left text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10",
+            "flex h-11 w-full items-center justify-between rounded-lg border border-zinc-300 bg-white px-3 text-left text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-950 dark:focus-visible:ring-zinc-100/15",
             displayError && "border-red-400",
-            !value && "text-zinc-400",
-            value && "text-zinc-900",
+            !value && "text-zinc-400 dark:text-zinc-500",
+            value && "text-zinc-900 dark:text-zinc-100",
           )}
         >
           <span className="truncate">
@@ -164,24 +162,24 @@ export function DatetimePickerField({
           <section
             role="dialog"
             aria-label="Selecionar data e hora"
-            className="absolute top-full right-0 left-0 z-50 mt-2 w-full rounded-2xl border border-zinc-200 bg-white p-4 shadow-xl"
+            className="absolute top-full right-0 left-0 z-50 mt-2 w-full rounded-2xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
           >
             <header className="mb-4 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => goMonth(-1)}
-                className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-100"
+                className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 aria-label="Mês anterior"
               >
                 ‹
               </button>
-              <p className="text-sm font-semibold text-zinc-900">
+              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                 {formatMonthYearPt(viewYear, viewMonth)}
               </p>
               <button
                 type="button"
                 onClick={() => goMonth(1)}
-                className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-100"
+                className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 aria-label="Próximo mês"
               >
                 ›
@@ -206,13 +204,15 @@ export function DatetimePickerField({
                       onClick={() => setDraftDay(cell.date)}
                       className={cn(
                         "flex h-9 w-9 items-center justify-center rounded-lg text-sm transition-colors",
-                        !cell.inMonth && "text-zinc-300",
+                        !cell.inMonth && "text-zinc-300 dark:text-zinc-600",
                         cell.inMonth &&
                           !selected &&
                           !disabled &&
-                          "text-zinc-700 hover:bg-zinc-100",
-                        disabled && "cursor-not-allowed text-zinc-300",
-                        selected && "bg-zinc-900 text-white hover:bg-zinc-900",
+                          "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800",
+                        disabled &&
+                          "cursor-not-allowed text-zinc-300 dark:text-zinc-600",
+                        selected &&
+                          "bg-zinc-900 text-white hover:bg-zinc-900 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-100",
                       )}
                     >
                       {cell.date.getDate()}
@@ -224,11 +224,13 @@ export function DatetimePickerField({
 
             <section className="mb-4 grid grid-cols-2 gap-3">
               <label className="space-y-1">
-                <span className="text-xs font-medium text-zinc-600">Hora</span>
+                <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  Hora
+                </span>
                 <select
                   value={draftHour}
                   onChange={(event) => setDraftHour(Number(event.target.value))}
-                  className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 [color-scheme:light] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10"
+                  className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 [color-scheme:light] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100 dark:[color-scheme:dark] dark:focus-visible:ring-zinc-100/15"
                 >
                   {HOUR_OPTIONS.map((hour) => (
                     <option key={hour} value={hour}>
@@ -238,7 +240,7 @@ export function DatetimePickerField({
                 </select>
               </label>
               <label className="space-y-1">
-                <span className="text-xs font-medium text-zinc-600">
+                <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
                   Minuto
                 </span>
                 <select
@@ -246,7 +248,7 @@ export function DatetimePickerField({
                   onChange={(event) =>
                     setDraftMinute(Number(event.target.value))
                   }
-                  className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 [color-scheme:light] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10"
+                  className="h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 [color-scheme:light] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100 dark:[color-scheme:dark] dark:focus-visible:ring-zinc-100/15"
                 >
                   {MINUTE_OPTIONS.map((minute) => (
                     <option key={minute} value={minute}>
@@ -261,18 +263,18 @@ export function DatetimePickerField({
               <p className="mb-3 text-sm text-red-600">{localError}</p>
             ) : null}
 
-            <footer className="grid grid-cols-2 gap-3 border-t border-zinc-100 pt-4">
+            <footer className="grid grid-cols-2 gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
               <button
                 type="button"
                 onClick={clearSelection}
-                className="h-10 rounded-lg border border-zinc-300 bg-white text-sm font-medium text-zinc-900 hover:bg-zinc-50"
+                className="h-10 rounded-lg border border-zinc-300 bg-white text-sm font-medium text-zinc-900 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-900"
               >
                 Limpar
               </button>
               <button
                 type="button"
                 onClick={applySelection}
-                className="h-10 rounded-lg bg-zinc-900 text-sm font-medium text-white hover:bg-zinc-800"
+                className="h-10 rounded-lg bg-zinc-900 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white"
               >
                 Aplicar
               </button>

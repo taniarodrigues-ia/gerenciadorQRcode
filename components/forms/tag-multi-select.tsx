@@ -104,11 +104,11 @@ export function TagMultiSelect({ tags, error }: TagMultiSelectProps) {
         <ul className="flex flex-wrap gap-2" aria-label="Tags selecionadas">
           {selectedTags.map((tag) => (
             <li key={tag.id}>
-              <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-sm text-zinc-800">
+              <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-sm text-zinc-800 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100">
                 {tag.name}
                 <button
                   type="button"
-                  className="rounded-full px-1 text-zinc-500 hover:text-zinc-900"
+                  className="rounded-full px-1 text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-50"
                   onClick={() => removeTag(tag.id)}
                   aria-label={`Remover tag ${tag.name}`}
                 >
@@ -132,14 +132,16 @@ export function TagMultiSelect({ tags, error }: TagMultiSelectProps) {
           aria-describedby={error ? `${listId}-error` : undefined}
           onClick={() => setOpen((current) => !current)}
           className={cn(
-            "flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-left text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10",
+            "flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-left text-sm text-zinc-900 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-950 dark:focus-visible:ring-zinc-100/15",
             error && "border-red-400 focus-visible:ring-red-200",
           )}
         >
           <span
             className={cn(
               "truncate",
-              selectedTags.length === 0 ? "text-zinc-400" : "text-zinc-900",
+              selectedTags.length === 0
+                ? "text-zinc-400 dark:text-zinc-500"
+                : "text-zinc-900 dark:text-zinc-100",
             )}
           >
             {triggerLabel}
@@ -153,15 +155,15 @@ export function TagMultiSelect({ tags, error }: TagMultiSelectProps) {
         </button>
 
         {open ? (
-          <div className="absolute z-10 mt-1 w-full rounded-lg border border-zinc-200 bg-white shadow-lg">
-            <div className="border-b border-zinc-100 p-2">
+          <div className="absolute z-10 mt-1 w-full rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+            <div className="border-b border-zinc-100 p-2 dark:border-zinc-800">
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Pesquisar tags…"
                 autoComplete="off"
-                className="flex h-9 w-full rounded-md border border-zinc-200 bg-zinc-50 px-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10"
+                className="flex h-9 w-full rounded-md border border-zinc-200 bg-zinc-50 px-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus-visible:ring-zinc-100/15"
               />
             </div>
 
@@ -176,7 +178,7 @@ export function TagMultiSelect({ tags, error }: TagMultiSelectProps) {
                   const checked = selectedIds.includes(tag.id);
                   return (
                     <li key={tag.id} role="option" aria-selected={checked}>
-                      <label className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm text-zinc-800 hover:bg-zinc-50">
+                      <label className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm text-zinc-800 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800">
                         <input
                           type="checkbox"
                           checked={checked}

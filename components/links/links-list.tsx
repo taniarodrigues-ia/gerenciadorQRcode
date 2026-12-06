@@ -28,13 +28,13 @@ type LinksListProps = {
   openCreateDialog?: boolean;
 };
 
-/** Mesma grade no cabeçalho e nas linhas para alinhar colunas no desktop. */
-const desktopRowGridClass =
-  "grid w-full min-w-[68rem] grid-cols-[minmax(7rem,0.95fr)_minmax(19rem,2.4fr)_minmax(13rem,1.85fr)_minmax(3.25rem,0.45fr)_minmax(7.25rem,0.85fr)_minmax(9rem,0.95fr)_auto] items-start gap-x-4";
-
-const headerCellClass =
-  "px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-zinc-500";
-const bodyCellClass = "px-4 py-3.5 text-sm text-zinc-700 dark:text-zinc-300";
+const thClass =
+  "px-4 py-3 text-left align-top text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400";
+const tdClass =
+  "px-4 py-3.5 align-top text-sm text-zinc-700 dark:border-zinc-800 dark:text-zinc-300";
+/** Largura do botão Editar — cabeçalho “Ações” usa a mesma caixa para alinhar. */
+const actionsColumnContentClass = "inline-flex min-w-[5.75rem] justify-center";
+const actionsColumnWrapClass = "flex w-full justify-end";
 const urlLinkClass =
   "font-mono text-[13px] leading-snug break-words [overflow-wrap:anywhere] text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400";
 
@@ -221,74 +221,91 @@ function LinksDesktopTable({ rows }: { rows: LinkRowModel[] }) {
   return (
     <section className="hidden min-w-0 lg:block" aria-label="Tabela de links">
       <div className="w-full min-w-0 overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
-        <header
-          className={cn(
-            desktopRowGridClass,
-            "border-b border-zinc-100 bg-white dark:border-zinc-800 dark:bg-zinc-900",
-          )}
-        >
-          <div className={headerCellClass}>Título</div>
-          <div className={headerCellClass}>Link curto</div>
-          <div className={headerCellClass}>Destino</div>
-          <div className={headerCellClass}>Tags</div>
-          <div className={headerCellClass}>Expiração</div>
-          <div className={cn(headerCellClass, "whitespace-nowrap")}>
-            Criado em
-          </div>
-          <div className={cn(headerCellClass, "pr-4 text-right")}>Ações</div>
-        </header>
-
-        <ul className="m-0 list-none p-0">
-          {rows.map(({ link, shortUrl, displayTitle }) => (
-            <li
-              key={link.id}
-              className={cn(
-                desktopRowGridClass,
-                "group border-t border-zinc-100 transition-colors hover:bg-zinc-50/80 dark:border-zinc-800 dark:hover:bg-zinc-800/40",
-              )}
-            >
-              <div
-                className={cn(
-                  bodyCellClass,
-                  "break-words font-semibold text-zinc-900 dark:text-zinc-100",
-                )}
+        <table className="w-full min-w-[68rem] table-fixed border-collapse">
+          <colgroup>
+            <col className="w-[11%]" />
+            <col className="w-[23%]" />
+            <col className="w-[21%]" />
+            <col className="w-[8%]" />
+            <col className="w-[11%]" />
+            <col className="w-[11.5rem]" />
+            <col className="w-[6.25rem]" />
+          </colgroup>
+          <thead className="border-b border-zinc-200/80 bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800/80">
+            <tr>
+              <th scope="col" className={thClass}>
+                Título
+              </th>
+              <th scope="col" className={thClass}>
+                Link curto
+              </th>
+              <th scope="col" className={thClass}>
+                Destino
+              </th>
+              <th scope="col" className={cn(thClass, "text-center")}>
+                Tags
+              </th>
+              <th scope="col" className={cn(thClass, "text-center")}>
+                Expiração
+              </th>
+              <th scope="col" className={cn(thClass, "whitespace-nowrap")}>
+                <span className="block w-full text-left">Criado em</span>
+              </th>
+              <th scope="col" className={thClass}>
+                <div className={actionsColumnWrapClass}>
+                  <span className={actionsColumnContentClass}>Ações</span>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-200/90 dark:divide-zinc-800">
+            {rows.map(({ link, shortUrl, displayTitle }) => (
+              <tr
+                key={link.id}
+                className="border-t border-zinc-200/90 transition-colors first:border-t-0 hover:bg-zinc-50/80 dark:border-zinc-800 dark:hover:bg-zinc-800/40"
               >
-                {displayTitle}
-              </div>
-              <div className={bodyCellClass}>
-                <ExternalUrlLink href={shortUrl}>{shortUrl}</ExternalUrlLink>
-              </div>
-              <div className={bodyCellClass}>
-                <ExternalUrlLink href={link.destinationUrl}>
-                  {link.destinationUrl}
-                </ExternalUrlLink>
-              </div>
-              <div className={bodyCellClass}>
-                <TagsCell tags={link.tags} />
-              </div>
-              <div className={bodyCellClass}>
-                <ExpirationPill expiresAt={link.expiresAt} />
-              </div>
-              <div
-                className={cn(
-                  bodyCellClass,
-                  "whitespace-nowrap text-zinc-600 dark:text-zinc-400",
-                )}
-              >
-                {formatLinkDateTime(link.createdAt)}
-              </div>
-              <div
-                className={cn(
-                  bodyCellClass,
-                  "sticky right-0 pr-4 text-right",
-                  "bg-white group-hover:bg-zinc-50/80 dark:bg-zinc-900 dark:group-hover:bg-zinc-800/40",
-                )}
-              >
-                <EditLinkButton link={link} />
-              </div>
-            </li>
-          ))}
-        </ul>
+                <td
+                  className={cn(
+                    tdClass,
+                    "break-words font-semibold text-zinc-900 dark:text-zinc-100",
+                  )}
+                >
+                  {displayTitle}
+                </td>
+                <td className={tdClass}>
+                  <ExternalUrlLink href={shortUrl}>{shortUrl}</ExternalUrlLink>
+                </td>
+                <td className={tdClass}>
+                  <ExternalUrlLink href={link.destinationUrl}>
+                    {link.destinationUrl}
+                  </ExternalUrlLink>
+                </td>
+                <td className={cn(tdClass, "text-center")}>
+                  <TagsCell tags={link.tags} />
+                </td>
+                <td className={cn(tdClass, "text-center")}>
+                  <ExpirationPill expiresAt={link.expiresAt} />
+                </td>
+                <td
+                  className={cn(
+                    tdClass,
+                    "whitespace-nowrap text-left tabular-nums text-zinc-600 dark:text-zinc-400",
+                  )}
+                >
+                  {formatLinkDateTime(link.createdAt)}
+                </td>
+                <td className={tdClass}>
+                  <div className={actionsColumnWrapClass}>
+                    <EditLinkButton
+                      link={link}
+                      className={actionsColumnContentClass}
+                    />
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
       <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
         Se a janela for estreita, arraste horizontalmente para ver todas as

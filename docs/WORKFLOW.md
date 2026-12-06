@@ -2,6 +2,8 @@
 
 Este projeto está **em produção** e segue desenvolvimento por **Pull Request**.
 
+**Fluxo canônico para qualquer agente/ferramenta:** [FLUXO-PADRAO-AGENTES.md](./FLUXO-PADRAO-AGENTES.md)
+
 ## Ambientes
 
 | Ambiente | O quê                                                       |
@@ -28,4 +30,13 @@ Regra permanente para agentes: `.cursor/rules/validacao-local-antes-producao.mdc
 - Vários assuntos num único PR grande.
 - Migration em produção sem o código que depende dela (ou o contrário).
 
-As regras para agentes de IA estão em `.cursor/rules/` e na regra global do Cursor em `~/.cursor/rules/git-workflow-pr-producao.mdc`.
+As regras para agentes de IA estão em:
+
+- `docs/FLUXO-PADRAO-AGENTES.md` (portável entre ferramentas)
+- `.cursor/rules/` (Cursor neste projeto)
+- `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`
+- Regra global do Cursor: `~/.cursor/rules/git-workflow-pr-producao.mdc`
+
+## Dados de teste no Supabase
+
+Atualmente **todos os links cadastrados são fictícios** (testes de busca, paginação e features). Manter até a usuária pedir limpeza. Scripts e remoção: `supabase/scripts/` e [BUSCA-PERFORMANCE.md](./BUSCA-PERFORMANCE.md).

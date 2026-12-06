@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const customSlugSchema = z
+export const customSlugSchema = z
   .string()
   .trim()
   .min(3, "O slug precisa ter pelo menos 3 caracteres.")

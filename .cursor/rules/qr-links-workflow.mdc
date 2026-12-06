@@ -12,3 +12,8 @@ alwaysApply: true
 Ordem segura: código que usa coluna/tabela nova **no mesmo PR** que a migration; aplicar migration no remoto quando o PR for aprovado (ou já documentado se aplicada antes em dev).
 
 Documentação humana: `docs/WORKFLOW.md`.
+
+## Agentes de IA
+
+- Executar o fluxo completo: branch → commits → push → PR → validação → **merge** quando checks estiverem verdes e o escopo tiver sido testado (preview ou local).
+- Informar o que foi feito (link do PR, merge, URL de produção); não parar só com “aguardando seu merge”, salvo se a usuária pedir para segurar o merge.

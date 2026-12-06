@@ -16,8 +16,8 @@ Este projeto está **em produção** e segue desenvolvimento por **Pull Request*
 1. Criar branch a partir da `main` (`feat/nome-da-mudanca`).
 2. Implementar e commitar (mensagens em português).
 3. Push e abrir **PR** para `main`.
-4. Testar o **Preview** do PR (formulário, `/r/slug`, tags, expiração, etc.).
-5. **Merge** quando estiver ok → produção atualiza.
+4. Validar: checks do PR verdes + testes no **Preview** (ou local, se o preview exigir login) — formulário, `/r/slug`, tags, expiração, etc.
+5. **Merge na `main`** assim que a validação passar (o agente pode executar o merge; não ficar “aguardando” a usuária sem necessidade) → produção atualiza.
 6. Se houver migration nova e ainda não aplicada no Supabase: `supabase db push` (ou SQL no dashboard).
 
 ## O que evitar

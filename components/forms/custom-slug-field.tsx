@@ -6,6 +6,12 @@ import {
   customSlugSchema,
   slugUnavailableMessage,
 } from "@/lib/validations/link";
+import {
+  getClientSlugCheckCache,
+  setClientSlugCheckCache,
+  SLUG_CHECK_DEBOUNCE_MS,
+  type SlugCheckPayload,
+} from "@/lib/slug-check-client";
 import { cn, stripShortLinkPrefixForInput } from "@/lib/utils";
 
 type CustomSlugFieldProps = {
@@ -27,7 +33,10 @@ export function CustomSlugField({
 }: CustomSlugFieldProps) {
   const [slug, setSlug] = useState("");
   const [asyncCheck, setAsyncCheck] = useState<AsyncSlugCheck | null>(null);
+  const [rateLimitMessage, setRateLimitMessage] = useState("");
+  const [checkTrigger, setCheckTrigger] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const immediateCheckRef = useRef(false);
   const statusId = useId();
 
   const parsedSlug = useMemo(() => customSlugSchema.safeParse(slug), [slug]);
@@ -39,22 +48,28 @@ export function CustomSlugField({
     return parsedSlug.error.issues[0]?.message ?? "Use um slug válido.";
   }, [slug, isValidSlug, parsedSlug]);
 
-  const asyncForCurrentSlug =
-    validatedSlug && asyncCheck?.slug === validatedSlug ? asyncCheck : null;
+  const resolvedSlugCheck = useMemo((): AsyncSlugCheck | null => {
+    if (!validatedSlug) return null;
+    if (asyncCheck?.slug === validatedSlug) return asyncCheck;
+    const cached = getClientSlugCheckCache(validatedSlug);
+    if (cached) return { slug: validatedSlug, status: cached };
+    return null;
+  }, [validatedSlug, asyncCheck]);
 
   const serverShowsUnavailable =
     error === slugUnavailableMessage ||
     error === "Escolha outro slug." ||
     error === "Este slug já está em uso.";
   const showTaken =
-    serverShowsUnavailable || asyncForCurrentSlug?.status === "taken";
-  const showAvailable = asyncForCurrentSlug?.status === "available";
+    serverShowsUnavailable || resolvedSlugCheck?.status === "taken";
+  const showAvailable = resolvedSlugCheck?.status === "available";
   const showChecking =
     Boolean(validatedSlug) &&
-    (!asyncForCurrentSlug || asyncForCurrentSlug.status === "checking");
+    (!resolvedSlugCheck || resolvedSlugCheck.status === "checking");
   const showInvalid = Boolean(slug) && !isValidSlug && !showTaken;
 
   const statusMessage = (() => {
+    if (rateLimitMessage) return rateLimitMessage;
     if (showChecking) return "Verificando disponibilidade…";
     if (showAvailable) return "Slug disponível.";
     if (showTaken) return slugUnavailableMessage;
@@ -85,12 +100,12 @@ export function CustomSlugField({
       return;
     }
 
-    if (asyncForCurrentSlug?.status === "taken" || serverShowsUnavailable) {
+    if (resolvedSlugCheck?.status === "taken" || serverShowsUnavailable) {
       input.setCustomValidity(slugUnavailableMessage);
       return;
     }
 
-    if (asyncForCurrentSlug?.status === "available") {
+    if (resolvedSlugCheck?.status === "available") {
       input.setCustomValidity("");
       return;
     }
@@ -100,15 +115,23 @@ export function CustomSlugField({
     slug,
     isValidSlug,
     invalidMessage,
-    asyncForCurrentSlug?.status,
+    resolvedSlugCheck?.status,
     serverShowsUnavailable,
   ]);
 
   useEffect(() => {
     if (!validatedSlug) return;
 
+    const immediate = immediateCheckRef.current;
+    immediateCheckRef.current = false;
+
+    if (!immediate && getClientSlugCheckCache(validatedSlug)) {
+      return;
+    }
+
     const controller = new AbortController();
     const slugToCheck = validatedSlug;
+    const delay = immediate ? 0 : SLUG_CHECK_DEBOUNCE_MS;
 
     const timeoutId = window.setTimeout(() => {
       setAsyncCheck({ slug: slugToCheck, status: "checking" });
@@ -119,19 +142,27 @@ export function CustomSlugField({
             `/api/slugs/check?slug=${encodeURIComponent(slugToCheck)}`,
             { signal: controller.signal },
           );
-          const payload = (await response.json()) as {
-            data?: { available?: boolean; reason?: string };
-            error?: { message?: string };
-          };
+          const payload = (await response.json()) as SlugCheckPayload;
 
           if (controller.signal.aborted) return;
 
+          if (response.status === 429) {
+            setAsyncCheck(null);
+            setRateLimitMessage(
+              payload.error?.message ??
+                "Muitas verificações. Aguarde um momento.",
+            );
+            return;
+          }
+
           if (payload.data?.available) {
+            setClientSlugCheckCache(slugToCheck, "available");
             setAsyncCheck({ slug: slugToCheck, status: "available" });
             return;
           }
 
           if (payload.data?.reason === "taken") {
+            setClientSlugCheckCache(slugToCheck, "taken");
             setAsyncCheck({ slug: slugToCheck, status: "taken" });
             return;
           }
@@ -148,13 +179,19 @@ export function CustomSlugField({
           setAsyncCheck(null);
         }
       })();
-    }, 350);
+    }, delay);
 
     return () => {
       controller.abort();
       window.clearTimeout(timeoutId);
     };
-  }, [validatedSlug]);
+  }, [validatedSlug, checkTrigger]);
+
+  function requestSlugCheck(immediate: boolean) {
+    if (!validatedSlug) return;
+    immediateCheckRef.current = immediate;
+    setCheckTrigger((current) => current + 1);
+  }
 
   return (
     <div className="space-y-2">
@@ -181,12 +218,16 @@ export function CustomSlugField({
           name="customSlug"
           type="text"
           value={slug}
-          onChange={(event) => setSlug(normalizeSlugInput(event.target.value))}
+          onChange={(event) => {
+            setRateLimitMessage("");
+            setSlug(normalizeSlugInput(event.target.value));
+          }}
           onPaste={(event) => {
             event.preventDefault();
             const pasted = event.clipboardData.getData("text");
             setSlug(normalizeSlugInput(pasted));
           }}
+          onBlur={() => requestSlugCheck(true)}
           placeholder="primeiro-link"
           autoComplete="off"
           maxLength={32}
@@ -226,6 +267,7 @@ export function CustomSlugField({
           showAvailable && "text-emerald-700 dark:text-emerald-400",
           showTaken && "font-medium text-red-600 dark:text-red-400",
           showInvalid && "text-amber-700 dark:text-amber-400",
+          rateLimitMessage && "text-amber-700 dark:text-amber-400",
         )}
       >
         {statusMessage}

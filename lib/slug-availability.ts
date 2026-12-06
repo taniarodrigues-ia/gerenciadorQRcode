@@ -1,3 +1,4 @@
+import { getCachedSlugCheck, setCachedSlugCheck } from "@/lib/slug-check-cache";
 import { createClient } from "@/lib/supabase/server";
 import { customSlugSchema } from "@/lib/validations/link";
 
@@ -17,6 +18,11 @@ export async function checkSlugAvailability(
     };
   }
 
+  const cached = getCachedSlugCheck(parsed.data);
+  if (cached) {
+    return cached;
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("links")
@@ -28,5 +34,10 @@ export async function checkSlugAvailability(
     throw new Error(error.message);
   }
 
-  return data ? { status: "taken" } : { status: "available" };
+  const result = data
+    ? ({ status: "taken" } as const)
+    : ({ status: "available" } as const);
+
+  setCachedSlugCheck(parsed.data, result);
+  return result;
 }

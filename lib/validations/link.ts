@@ -20,11 +20,17 @@ export function stripUrlSchemeForInput(value: string): string {
   return value.trim().replace(/^https?:\/\//i, "");
 }
 
+/** Valor editável no campo (sem `https://` nem `www.`). */
+export function stripDestinationUrlForInput(value: string): string {
+  return stripUrlSchemeForInput(value).replace(/^www\./i, "");
+}
+
 function normalizeDestinationUrl(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return trimmed;
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
+  const hostAndPath = trimmed.replace(/^www\./i, "");
+  return `https://www.${hostAndPath}`;
 }
 
 export const createLinkSchema = z

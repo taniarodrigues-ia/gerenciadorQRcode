@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { FieldCallout } from "@/components/ui/field-callout";
 import { RequiredLabelHint } from "@/components/forms/required-label-hint";
 import { requiredFieldMessages } from "@/lib/required-field-messages";
-import { stripUrlSchemeForInput } from "@/lib/validations/link";
+import { stripDestinationUrlForInput } from "@/lib/validations/link";
 import { cn } from "@/lib/utils";
 
 type DestinationUrlFieldProps = {
@@ -45,10 +45,10 @@ export function DestinationUrlField({ error }: DestinationUrlFieldProps) {
 
       <div className={shellClass}>
         <span
-          className="flex shrink-0 items-center border-r border-zinc-200 bg-zinc-50 px-3 font-medium text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+          className="flex shrink-0 items-center border-r border-zinc-200 bg-zinc-50 px-3 font-mono text-sm font-medium text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
           aria-hidden
         >
-          https://
+          https://www.
         </span>
         <input
           id="destinationUrl"
@@ -57,12 +57,12 @@ export function DestinationUrlField({ error }: DestinationUrlFieldProps) {
           value={host}
           onChange={(event) => {
             setLocalHint(null);
-            setHost(stripUrlSchemeForInput(event.target.value));
+            setHost(stripDestinationUrlForInput(event.target.value));
           }}
           onPaste={(event) => {
             event.preventDefault();
             const pasted = event.clipboardData.getData("text");
-            setHost(stripUrlSchemeForInput(pasted));
+            setHost(stripDestinationUrlForInput(pasted));
           }}
           onBlur={() => {
             if (!host.trim()) {
@@ -71,7 +71,6 @@ export function DestinationUrlField({ error }: DestinationUrlFieldProps) {
             }
             setLocalHint(null);
           }}
-          placeholder="www.google.com"
           autoComplete="url"
           required
           aria-invalid={Boolean(calloutMessage)}
@@ -92,11 +91,15 @@ export function DestinationUrlField({ error }: DestinationUrlFieldProps) {
         id="destination-url-help"
         className="text-sm text-zinc-500 dark:text-zinc-400"
       >
-        O prefixo{" "}
+        Os prefixos{" "}
         <span className="font-mono text-zinc-600 dark:text-zinc-300">
-          https://
+          https://www.
         </span>{" "}
-        é adicionado automaticamente.
+        são adicionados automaticamente. Digite só o restante, por exemplo{" "}
+        <span className="font-mono text-zinc-600 dark:text-zinc-300">
+          google.com
+        </span>
+        .
       </p>
     </div>
   );

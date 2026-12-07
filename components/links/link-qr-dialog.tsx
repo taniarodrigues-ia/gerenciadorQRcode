@@ -39,6 +39,10 @@ function useLinkQrDialog() {
 export const linkActionButtonClass =
   "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-2.5 text-sm font-medium text-zinc-800 shadow-sm transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-zinc-100/15";
 
+/** Base dos botões de ação no rodapé do card (sem borda/sombra da tabela). */
+export const linkCardTileActionBase =
+  "inline-flex shrink-0 items-center justify-center whitespace-nowrap bg-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:bg-zinc-900 dark:focus-visible:ring-zinc-100/15";
+
 function QrIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -172,6 +176,10 @@ type LinkQrCodeButtonProps = {
   shortUrl: string;
   className?: string;
   compact?: boolean;
+  /** Rodapé do card: evita estilos da tabela e usa borda lateral elevada. */
+  tile?: boolean;
+  /** Rótulo curto no card (ex.: "QR"). */
+  shortLabel?: boolean;
 };
 
 export function LinkQrCodeButton({
@@ -179,6 +187,8 @@ export function LinkQrCodeButton({
   shortUrl,
   className,
   compact = false,
+  tile = false,
+  shortLabel = false,
 }: LinkQrCodeButtonProps) {
   const { openLinkQr } = useLinkQrDialog();
 
@@ -187,7 +197,7 @@ export function LinkQrCodeButton({
       type="button"
       onClick={() => openLinkQr({ title: displayTitle, shortUrl })}
       className={cn(
-        linkActionButtonClass,
+        tile ? linkCardTileActionBase : linkActionButtonClass,
         compact && "w-9 shrink-0 px-0",
         className,
       )}
@@ -198,7 +208,7 @@ export function LinkQrCodeButton({
       {compact ? (
         <span className="sr-only">Ver QR Code</span>
       ) : (
-        <span>Ver QR</span>
+        <span>{shortLabel ? "QR" : "Ver QR"}</span>
       )}
     </button>
   );

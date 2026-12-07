@@ -3,16 +3,24 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { EditLinkButton } from "@/components/links/create-link-dialog";
+import { DeleteLinkButton } from "@/components/links/delete-link-dialog";
 import { LinksDesktopTable } from "@/components/links/links-desktop-table";
 import { LinkQrCodeButton } from "@/components/links/link-qr-dialog";
 import { LinksPagination } from "@/components/links/links-pagination";
 import { LinksTagFilter } from "@/components/links/links-tag-filter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LinksListViewToggle } from "@/components/links/links-list-view-toggle";
 import { buildLinksListHref } from "@/lib/links/links-list-url";
+import {
+  loadLinksListView,
+  saveLinksListView,
+  type LinksListViewMode,
+} from "@/lib/links/links-list-view";
 import {
   formatLinkDateTime,
   getExpirationDisplay,
+  getLinkExpirationStatus,
 } from "@/lib/links/link-status";
 import type { LinkListItem } from "@/lib/links/list-links";
 import { cn } from "@/lib/utils";
@@ -40,9 +48,20 @@ type LinksListProps = {
   openCreateDialog?: boolean;
 };
 
-const cardRowActionsClass = "flex flex-wrap items-center justify-end gap-2";
+const cardTileButtonClass =
+  "links-elevated-surface links-elevated-accent links-elevated-tile flex !h-auto min-h-[3.25rem] flex-1 flex-col items-center justify-center gap-1 rounded-lg py-1.5 pl-2 pr-1.5 text-[11px] font-normal hover:bg-zinc-50 dark:text-zinc-100 dark:hover:bg-zinc-800 [&_svg]:h-3.5 [&_svg]:w-3.5";
 
-function LinkRowActions({
+const cardFieldLabelClass =
+  "text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400";
+
+function getCardExpirationText(expiresAt: string | null): string {
+  const status = getLinkExpirationStatus(expiresAt);
+  if (status === "none") return "Sem expiração";
+  if (status === "expired") return "Expirado";
+  return `Expira em ${formatLinkDateTime(expiresAt!)}`;
+}
+
+function LinkCardFooter({
   link,
   shortUrl,
   displayTitle,
@@ -52,79 +71,50 @@ function LinkRowActions({
   displayTitle: string;
 }) {
   return (
-    <div className={cardRowActionsClass}>
-      <LinkQrCodeButton displayTitle={displayTitle} shortUrl={shortUrl} />
-      <EditLinkButton link={link} />
+    <div className="grid grid-cols-3 gap-1.5">
+      <LinkQrCodeButton
+        displayTitle={displayTitle}
+        shortUrl={shortUrl}
+        shortLabel
+        tile
+        className={cn(cardTileButtonClass, "text-zinc-800")}
+      />
+      <EditLinkButton
+        link={link}
+        tile
+        className={cn(cardTileButtonClass, "gap-1.5 text-zinc-800")}
+      />
+      <DeleteLinkButton link={link} tile className={cardTileButtonClass} />
     </div>
   );
 }
 
 const urlLinkClass =
-  "font-mono text-[13px] leading-snug text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400";
-
-function ExpirationPill({ expiresAt }: { expiresAt: string | null }) {
-  const { label, tone } = getExpirationDisplay(expiresAt);
-
-  return (
-    <span
-      className={cn(
-        "inline-flex max-w-full rounded-full px-2.5 py-1 text-xs font-medium leading-snug",
-        tone === "neutral" &&
-          "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
-        tone === "warning" &&
-          "bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100",
-        tone === "danger" &&
-          "bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-200",
-      )}
-    >
-      {label}
-    </span>
-  );
-}
-
-function TagsCell({
-  tags,
-  variant = "card",
-}: {
-  tags: LinkListItem["tags"];
-  variant?: "card";
-}) {
-  if (tags.length === 0) {
-    return <span className="text-zinc-400 dark:text-zinc-500">—</span>;
-  }
-
-  if (variant === "card") {
-    return (
-      <ul className="flex flex-wrap gap-1.5">
-        {tags.map((tag) => (
-          <li key={tag.id}>
-            <span className="inline-flex max-w-full truncate rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-700 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200">
-              {tag.name}
-            </span>
-          </li>
-        ))}
-      </ul>
-    );
-  }
-
-  return null;
-}
+  "font-mono text-xs leading-snug text-zinc-700 underline-offset-2 hover:underline dark:text-zinc-300";
 
 function ExternalUrlLink({
   href,
   children,
   className,
+  truncate = false,
 }: {
   href: string;
   children: string;
   className?: string;
+  truncate?: boolean;
 }) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn(urlLinkClass, "whitespace-nowrap", className)}
+      className={cn(
+        urlLinkClass,
+        truncate
+          ? "block truncate"
+          : "inline-block max-w-none whitespace-nowrap",
+        className,
+      )}
       title={children}
     >
       {children}
@@ -196,81 +186,101 @@ function LinksListFiltersStatus({ message }: { message: string }) {
   );
 }
 
-function LinksMobileCards({ rows }: { rows: LinkRowModel[] }) {
+function LinksGridCards({ rows }: { rows: LinkRowModel[] }) {
   return (
-    <ul className="flex flex-col gap-3 lg:hidden">
-      {rows.map(({ link, shortUrl, displayTitle }) => (
-        <li
-          key={link.id}
-          className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <p className="min-w-0 flex-1 break-words text-base font-bold text-zinc-900 dark:text-zinc-100">
-              {displayTitle}
-            </p>
-            <LinkRowActions
-              link={link}
-              shortUrl={shortUrl}
-              displayTitle={displayTitle}
-            />
-          </div>
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {rows.map(({ link, shortUrl, displayTitle }) => {
+        const primaryTag = link.tags[0];
+        const expirationText = getCardExpirationText(link.expiresAt);
+        const expirationTone = getExpirationDisplay(link.expiresAt).tone;
 
-          <dl className="mt-4 space-y-3 text-sm">
-            <div>
-              <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
-                Link curto
-              </dt>
-              <dd className="mt-1 min-w-0 overflow-x-auto">
-                <ExternalUrlLink
+        return (
+          <li
+            key={link.id}
+            className="links-elevated-surface links-elevated-accent links-elevated-card flex min-w-0 flex-col rounded-xl p-4"
+          >
+            <header className="min-w-0">
+              <h3
+                className="line-clamp-2 text-base font-bold leading-snug text-zinc-900 dark:text-zinc-50"
+                title={displayTitle}
+              >
+                {displayTitle}
+              </h3>
+              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                Criado em {formatLinkDateTime(link.createdAt)}
+              </p>
+            </header>
+
+            <section
+              className="mt-3 rounded-lg border border-zinc-200/60 bg-zinc-100/90 p-3 shadow-inner dark:border-zinc-700/50 dark:bg-zinc-800/60"
+              aria-label="Links do QR Code"
+            >
+              <div className="min-w-0">
+                <p className={cardFieldLabelClass}>Link curto</p>
+                <a
                   href={shortUrl}
-                  className="inline-block max-w-none"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={shortUrl}
+                  className="mt-1 block break-all font-mono text-xs leading-relaxed text-zinc-800 hover:underline dark:text-zinc-200"
                 >
                   {shortUrl}
-                </ExternalUrlLink>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
-                Destino
-              </dt>
-              <dd className="mt-1 min-w-0 overflow-x-auto">
+                </a>
+              </div>
+
+              <hr className="my-3 border-zinc-300/70 dark:border-zinc-600/80" />
+
+              <div className="min-w-0">
+                <p className={cardFieldLabelClass}>Destino</p>
                 <ExternalUrlLink
                   href={link.destinationUrl}
-                  className="inline-block max-w-none"
+                  truncate
+                  className="mt-1 break-all text-zinc-800 dark:text-zinc-200"
                 >
                   {link.destinationUrl}
                 </ExternalUrlLink>
-              </dd>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
-                  Tags
-                </dt>
-                <dd className="mt-1">
-                  <TagsCell tags={link.tags} />
-                </dd>
               </div>
-              <div>
-                <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
-                  Expiração
-                </dt>
-                <dd className="mt-1">
-                  <ExpirationPill expiresAt={link.expiresAt} />
-                </dd>
-              </div>
+            </section>
+
+            <div className="mt-3 flex min-w-0 items-center justify-between gap-2">
+              {primaryTag ? (
+                <span
+                  className="inline-flex max-w-[55%] truncate rounded-full bg-zinc-200/80 px-2.5 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200"
+                  title={link.tags.map((tag) => tag.name).join(", ")}
+                >
+                  {link.tags.length > 1
+                    ? `${primaryTag.name} +${link.tags.length - 1}`
+                    : primaryTag.name}
+                </span>
+              ) : (
+                <span className="text-xs text-zinc-400 dark:text-zinc-500">
+                  Sem tag
+                </span>
+              )}
+              <p
+                className={cn(
+                  "min-w-0 flex-1 text-right text-xs leading-snug text-zinc-500 dark:text-zinc-400",
+                  expirationTone === "danger" &&
+                    "text-red-600 dark:text-red-400",
+                  expirationTone === "warning" &&
+                    "text-amber-800 dark:text-amber-200",
+                )}
+                title={expirationText}
+              >
+                {expirationText}
+              </p>
             </div>
-            <div>
-              <dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
-                Criado em
-              </dt>
-              <dd className="mt-1 text-zinc-600 dark:text-zinc-400">
-                {formatLinkDateTime(link.createdAt)}
-              </dd>
-            </div>
-          </dl>
-        </li>
-      ))}
+
+            <footer className="mt-3">
+              <LinkCardFooter
+                link={link}
+                shortUrl={shortUrl}
+                displayTitle={displayTitle}
+              />
+            </footer>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -288,6 +298,19 @@ export function LinksList({
   const router = useRouter();
   const [draftSearchQuery, setDraftSearchQuery] =
     useState(committedSearchQuery);
+  const [viewMode, setViewMode] = useState<LinksListViewMode>("table");
+  const [viewHydrated, setViewHydrated] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- preferência no localStorage
+    setViewMode(loadLinksListView());
+    setViewHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!viewHydrated) return;
+    saveLinksListView(viewMode);
+  }, [viewMode, viewHydrated]);
 
   const activeTagNames = useMemo(
     () =>
@@ -395,17 +418,20 @@ export function LinksList({
         className="mb-4 space-y-2"
         aria-label="Buscar links e filtrar por tag"
       >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:gap-4">
           <LinksSearchField
             value={draftSearchQuery}
             onChange={setDraftSearchQuery}
           />
-          <div className="w-full shrink-0 sm:w-72 lg:w-80">
-            <LinksTagFilter
-              tags={tags}
-              value={committedTagFilterIds}
-              onChange={handleTagFilterChange}
-            />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-3">
+            <LinksListViewToggle value={viewMode} onChange={setViewMode} />
+            <div className="w-full shrink-0 sm:w-72 lg:w-80">
+              <LinksTagFilter
+                tags={tags}
+                value={committedTagFilterIds}
+                onChange={handleTagFilterChange}
+              />
+            </div>
           </div>
         </div>
         <LinksListFiltersStatus message={searchStatusMessage} />
@@ -433,8 +459,11 @@ export function LinksList({
         </section>
       ) : (
         <>
-          <LinksMobileCards rows={rows} />
-          <LinksDesktopTable rows={rows} />
+          {viewMode === "grid" ? (
+            <LinksGridCards rows={rows} />
+          ) : (
+            <LinksDesktopTable rows={rows} />
+          )}
           <LinksPagination
             page={pagination.page}
             totalPages={pagination.totalPages}

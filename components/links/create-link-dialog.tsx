@@ -15,6 +15,7 @@ import { CreateLinkForm } from "@/components/forms/create-link-form";
 import type { TagOption } from "@/components/forms/tag-multi-select";
 import { linkToFormInitial } from "@/lib/links/link-form-initial";
 import type { LinkListItem } from "@/lib/links/list-links";
+import { linkCardTileActionBase } from "@/components/links/link-qr-dialog";
 import { cn } from "@/lib/utils";
 
 type DialogMode = { kind: "create" } | { kind: "edit"; link: LinkListItem };
@@ -226,12 +227,14 @@ type EditLinkButtonProps = {
   link: LinkListItem;
   className?: string;
   compact?: boolean;
+  tile?: boolean;
 };
 
 export function EditLinkButton({
   link,
   className,
   compact = false,
+  tile = false,
 }: EditLinkButtonProps) {
   const { openEditLink } = useCreateLinkDialog();
 
@@ -240,7 +243,7 @@ export function EditLinkButton({
       type="button"
       onClick={() => openEditLink(link)}
       className={cn(
-        secondaryButtonClass,
+        tile ? linkCardTileActionBase : secondaryButtonClass,
         compact && "w-9 shrink-0 px-0",
         className,
       )}

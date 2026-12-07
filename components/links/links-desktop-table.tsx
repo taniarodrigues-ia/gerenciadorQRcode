@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { EditLinkButton } from "@/components/links/create-link-dialog";
+import { DeleteLinkButton } from "@/components/links/delete-link-dialog";
 import { LinkQrCodeButton } from "@/components/links/link-qr-dialog";
 import type { LinkListItem } from "@/lib/links/list-links";
 import {
@@ -130,6 +131,14 @@ function LinkRowActions({
             "border-l border-zinc-200 dark:border-zinc-600",
           )}
         />
+        <DeleteLinkButton
+          link={link}
+          compact
+          className={cn(
+            tableActionButtonInGroupClass,
+            "border-l border-zinc-200 dark:border-zinc-600",
+          )}
+        />
       </div>
     </div>
   );
@@ -163,9 +172,10 @@ function ColumnResizeHandle({
 
 type LinksDesktopTableProps = {
   rows: LinkRowModel[];
+  className?: string;
 };
 
-export function LinksDesktopTable({ rows }: LinksDesktopTableProps) {
+export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
   const tableWrapRef = useRef<HTMLDivElement>(null);
   const [columnWidths, setColumnWidths] = useState<LinksTableColumnWidths>(
     getDefaultLinksTableColumnWidths,
@@ -291,7 +301,7 @@ export function LinksDesktopTable({ rows }: LinksDesktopTableProps) {
 
   return (
     <section
-      className="hidden min-w-0 lg:block"
+      className={cn("min-w-0", className)}
       aria-label="Tabela de links"
       aria-describedby={hintId}
     >

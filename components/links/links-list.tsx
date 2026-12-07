@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { EditLinkButton } from "@/components/links/create-link-dialog";
 import { DeleteLinkButton } from "@/components/links/delete-link-dialog";
+import { DuplicateLinkButton } from "@/components/links/duplicate-link-dialog";
 import { LinksDesktopTable } from "@/components/links/links-desktop-table";
 import { LinkQrCodeButton } from "@/components/links/link-qr-dialog";
 import { LinksPagination } from "@/components/links/links-pagination";
@@ -77,7 +78,7 @@ function LinkCardFooter({
   displayTitle: string;
 }) {
   return (
-    <div className="grid grid-cols-3 gap-1.5">
+    <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
       <LinkQrCodeButton
         displayTitle={displayTitle}
         shortUrl={shortUrl}
@@ -90,6 +91,7 @@ function LinkCardFooter({
         tile
         className={cn(cardTileButtonClass, "gap-1.5 text-zinc-800")}
       />
+      <DuplicateLinkButton link={link} tile className={cardTileButtonClass} />
       <DeleteLinkButton link={link} tile className={cardTileButtonClass} />
     </div>
   );

@@ -122,3 +122,16 @@ export function expiresAtToIso(value: string): string {
 export type CreateLinkInput = z.infer<typeof createLinkSchema>;
 
 export const linkIdSchema = z.string().uuid("Link inválido.");
+
+export const linkIdsBulkSchema = z
+  .array(linkIdSchema)
+  .min(1, "Selecione pelo menos um link.")
+  .max(100, "Selecione no máximo 100 links por vez.");
+
+export const bulkLinkTagsSchema = z.object({
+  linkIds: linkIdsBulkSchema,
+  tagIds: z
+    .array(z.string().uuid("Tag inválida."))
+    .max(20, "Selecione no máximo 20 tags.")
+    .default([]),
+});

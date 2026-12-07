@@ -11,6 +11,12 @@ import { LinksTagFilter } from "@/components/links/links-tag-filter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LinksListViewToggle } from "@/components/links/links-list-view-toggle";
+import { LinksBulkActionsBar } from "@/components/links/links-bulk-actions";
+import {
+  LinkSelectAllCheckbox,
+  LinkSelectCheckbox,
+} from "@/components/links/link-select-checkbox";
+import { useLinksSelection } from "@/components/links/links-selection-context";
 import { buildLinksListHref } from "@/lib/links/links-list-url";
 import {
   loadLinksListView,
@@ -186,29 +192,67 @@ function LinksListFiltersStatus({ message }: { message: string }) {
   );
 }
 
+function LinksPageSelectAll({ linkIds }: { linkIds: string[] }) {
+  const { setMany, selectedIds } = useLinksSelection();
+
+  const selectedOnPage = linkIds.filter((id) => selectedIds.has(id)).length;
+  const allSelected = linkIds.length > 0 && selectedOnPage === linkIds.length;
+  const someSelected = selectedOnPage > 0 && !allSelected;
+
+  if (linkIds.length === 0) return null;
+
+  return (
+    <div className="mb-3 flex items-center gap-2">
+      <LinkSelectAllCheckbox
+        linkIds={linkIds}
+        checked={allSelected}
+        indeterminate={someSelected}
+        onToggleAll={(selected) => setMany(linkIds, selected)}
+      />
+      <span className="text-sm text-zinc-600 dark:text-zinc-400">
+        Selecionar todos desta página
+      </span>
+    </div>
+  );
+}
+
 function LinksGridCards({ rows }: { rows: LinkRowModel[] }) {
+  const { isSelected, toggle } = useLinksSelection();
+
   return (
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {rows.map(({ link, shortUrl, displayTitle }) => {
         const primaryTag = link.tags[0];
         const expirationText = getCardExpirationText(link.expiresAt);
         const expirationTone = getExpirationDisplay(link.expiresAt).tone;
+        const selected = isSelected(link.id);
 
         return (
           <li
             key={link.id}
-            className="links-elevated-surface links-elevated-accent links-elevated-card flex min-w-0 flex-col rounded-xl p-4"
+            className={cn(
+              "links-elevated-surface links-elevated-accent links-elevated-card flex min-w-0 flex-col rounded-xl p-4",
+              selected && "ring-2 ring-zinc-900/15 dark:ring-zinc-100/20",
+            )}
           >
-            <header className="min-w-0">
-              <h3
-                className="line-clamp-2 text-base font-bold leading-snug text-zinc-900 dark:text-zinc-50"
-                title={displayTitle}
-              >
-                {displayTitle}
-              </h3>
-              <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                Criado em {formatLinkDateTime(link.createdAt)}
-              </p>
+            <header className="flex min-w-0 gap-2">
+              <LinkSelectCheckbox
+                checked={selected}
+                onChange={() => toggle(link.id)}
+                label={`Selecionar ${displayTitle}`}
+                className="pt-0.5"
+              />
+              <div className="min-w-0 flex-1">
+                <h3
+                  className="line-clamp-2 text-base font-bold leading-snug text-zinc-900 dark:text-zinc-50"
+                  title={displayTitle}
+                >
+                  {displayTitle}
+                </h3>
+                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                  Criado em {formatLinkDateTime(link.createdAt)}
+                </p>
+              </div>
             </header>
 
             <section
@@ -296,10 +340,20 @@ export function LinksList({
   openCreateDialog = false,
 }: LinksListProps) {
   const router = useRouter();
+  const { clear: clearSelection } = useLinksSelection();
   const [draftSearchQuery, setDraftSearchQuery] =
     useState(committedSearchQuery);
   const [viewMode, setViewMode] = useState<LinksListViewMode>("table");
   const [viewHydrated, setViewHydrated] = useState(false);
+
+  useEffect(() => {
+    clearSelection();
+  }, [
+    pagination.page,
+    committedSearchQuery,
+    committedTagFilterIds,
+    clearSelection,
+  ]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- preferência no localStorage
@@ -437,6 +491,8 @@ export function LinksList({
         <LinksListFiltersStatus message={searchStatusMessage} />
       </section>
 
+      <LinksBulkActionsBar tags={tags} />
+
       {rows.length === 0 ? (
         <section className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900/30">
           <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
@@ -460,7 +516,10 @@ export function LinksList({
       ) : (
         <>
           {viewMode === "grid" ? (
-            <LinksGridCards rows={rows} />
+            <>
+              <LinksPageSelectAll linkIds={rows.map((row) => row.link.id)} />
+              <LinksGridCards rows={rows} />
+            </>
           ) : (
             <LinksDesktopTable rows={rows} />
           )}

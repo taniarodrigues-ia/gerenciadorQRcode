@@ -4,10 +4,16 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import {
+  LinkSelectAllCheckbox,
+  LinkSelectCheckbox,
+} from "@/components/links/link-select-checkbox";
+import { useLinksSelection } from "@/components/links/links-selection-context";
 import { EditLinkButton } from "@/components/links/create-link-dialog";
 import { DeleteLinkButton } from "@/components/links/delete-link-dialog";
 import { LinkQrCodeButton } from "@/components/links/link-qr-dialog";
@@ -175,7 +181,30 @@ type LinksDesktopTableProps = {
   className?: string;
 };
 
+function usePageSelection(linkIds: string[]) {
+  const { isSelected, toggle, setMany, selectedIds } = useLinksSelection();
+
+  const selectedOnPage = useMemo(
+    () => linkIds.filter((id) => selectedIds.has(id)).length,
+    [linkIds, selectedIds],
+  );
+
+  const allSelected = linkIds.length > 0 && selectedOnPage === linkIds.length;
+  const someSelected = selectedOnPage > 0 && !allSelected;
+
+  return {
+    isSelected,
+    toggle,
+    allSelected,
+    someSelected,
+    setPageSelected: (selected: boolean) => setMany(linkIds, selected),
+  };
+}
+
 export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
+  const pageLinkIds = useMemo(() => rows.map((row) => row.link.id), [rows]);
+  const pageSelection = usePageSelection(pageLinkIds);
+
   const tableWrapRef = useRef<HTMLDivElement>(null);
   const [columnWidths, setColumnWidths] = useState<LinksTableColumnWidths>(
     getDefaultLinksTableColumnWidths,
@@ -309,8 +338,9 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
         ref={tableWrapRef}
         className="w-full min-w-0 overflow-x-auto rounded-xl border border-zinc-200/90 bg-white shadow-sm ring-1 ring-black/[0.02] dark:border-zinc-700/90 dark:bg-zinc-900 dark:ring-white/[0.04]"
       >
-        <table className="links-data-table w-full min-w-[60rem] table-fixed">
+        <table className="links-data-table w-full min-w-[62rem] table-fixed">
           <colgroup>
+            <col className="w-12" />
             {LINKS_TABLE_COLUMN_CONFIG.map((column) => (
               <col
                 key={column.id}
@@ -319,60 +349,86 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
             ))}
           </colgroup>
           <thead className="bg-zinc-100/95 dark:bg-zinc-800/90">
-            <tr>{headerCells}</tr>
+            <tr>
+              <th scope="col" className="w-12 px-3 py-3 text-center">
+                <LinkSelectAllCheckbox
+                  linkIds={pageLinkIds}
+                  checked={pageSelection.allSelected}
+                  indeterminate={pageSelection.someSelected}
+                  onToggleAll={pageSelection.setPageSelected}
+                />
+              </th>
+              {headerCells}
+            </tr>
           </thead>
           <tbody>
-            {rows.map(({ link, shortUrl, displayTitle }) => (
-              <tr
-                key={link.id}
-                className="transition-colors hover:bg-zinc-50/90 dark:hover:bg-zinc-800/35"
-              >
-                <td
+            {rows.map(({ link, shortUrl, displayTitle }) => {
+              const rowSelected = pageSelection.isSelected(link.id);
+
+              return (
+                <tr
+                  key={link.id}
                   className={cn(
-                    tdClass,
-                    "truncate font-bold text-zinc-900 dark:text-zinc-100",
-                  )}
-                  title={displayTitle}
-                >
-                  {displayTitle}
-                </td>
-                <td className={tdClass}>
-                  <ExternalUrlLink href={shortUrl}>{shortUrl}</ExternalUrlLink>
-                </td>
-                <td className={tdClass}>
-                  <ExternalUrlLink href={link.destinationUrl}>
-                    {link.destinationUrl}
-                  </ExternalUrlLink>
-                </td>
-                <td className={cn(tdClass, "text-center")}>
-                  <TagsCell tags={link.tags} />
-                </td>
-                <td className={cn(tdClass, "text-center")}>
-                  <ExpirationPill expiresAt={link.expiresAt} />
-                </td>
-                <td
-                  className={cn(
-                    tdClass,
-                    "max-w-none whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400",
-                  )}
-                  title={formatLinkDateTime(link.createdAt)}
-                >
-                  {formatLinkDateTime(link.createdAt)}
-                </td>
-                <td
-                  className={cn(
-                    tdClass,
-                    "max-w-none overflow-visible px-3 text-center",
+                    "transition-colors hover:bg-zinc-50/90 dark:hover:bg-zinc-800/35",
+                    rowSelected && "bg-zinc-100/80 dark:bg-zinc-800/50",
                   )}
                 >
-                  <LinkRowActions
-                    link={link}
-                    shortUrl={shortUrl}
-                    displayTitle={displayTitle}
-                  />
-                </td>
-              </tr>
-            ))}
+                  <td className="w-12 px-3 py-3.5 text-center align-middle">
+                    <LinkSelectCheckbox
+                      checked={rowSelected}
+                      onChange={() => pageSelection.toggle(link.id)}
+                      label={`Selecionar ${displayTitle}`}
+                    />
+                  </td>
+                  <td
+                    className={cn(
+                      tdClass,
+                      "truncate font-bold text-zinc-900 dark:text-zinc-100",
+                    )}
+                    title={displayTitle}
+                  >
+                    {displayTitle}
+                  </td>
+                  <td className={tdClass}>
+                    <ExternalUrlLink href={shortUrl}>
+                      {shortUrl}
+                    </ExternalUrlLink>
+                  </td>
+                  <td className={tdClass}>
+                    <ExternalUrlLink href={link.destinationUrl}>
+                      {link.destinationUrl}
+                    </ExternalUrlLink>
+                  </td>
+                  <td className={cn(tdClass, "text-center")}>
+                    <TagsCell tags={link.tags} />
+                  </td>
+                  <td className={cn(tdClass, "text-center")}>
+                    <ExpirationPill expiresAt={link.expiresAt} />
+                  </td>
+                  <td
+                    className={cn(
+                      tdClass,
+                      "max-w-none whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400",
+                    )}
+                    title={formatLinkDateTime(link.createdAt)}
+                  >
+                    {formatLinkDateTime(link.createdAt)}
+                  </td>
+                  <td
+                    className={cn(
+                      tdClass,
+                      "max-w-none overflow-visible px-3 text-center",
+                    )}
+                  >
+                    <LinkRowActions
+                      link={link}
+                      shortUrl={shortUrl}
+                      displayTitle={displayTitle}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

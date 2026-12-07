@@ -9,6 +9,7 @@ import {
 import { DeleteLinkDialogProvider } from "@/components/links/delete-link-dialog";
 import { LinkQrDialogProvider } from "@/components/links/link-qr-dialog";
 import { LinksList } from "@/components/links/links-list";
+import { LinksSelectionProvider } from "@/components/links/links-selection-context";
 import type { LinkListItem } from "@/lib/links/list-links";
 import type { TagOption } from "@/components/forms/tag-multi-select";
 import { cn } from "@/lib/utils";
@@ -97,17 +98,19 @@ export function LinksPageShell({
                 <CreateLinkButton className="self-start sm:self-center" />
               </div>
 
-              <LinksList
-                key={`${searchQuery}|${tagFilterIds.join(",")}`}
-                links={links}
-                shortLinkPrefix={shortLinkPrefix}
-                emptyAction={<CreateLinkButton />}
-                pagination={pagination}
-                searchQuery={searchQuery}
-                tagFilterIds={tagFilterIds}
-                tags={tags}
-                openCreateDialog={defaultOpenCreate}
-              />
+              <LinksSelectionProvider>
+                <LinksList
+                  key={`${searchQuery}|${tagFilterIds.join(",")}`}
+                  links={links}
+                  shortLinkPrefix={shortLinkPrefix}
+                  emptyAction={<CreateLinkButton />}
+                  pagination={pagination}
+                  searchQuery={searchQuery}
+                  tagFilterIds={tagFilterIds}
+                  tags={tags}
+                  openCreateDialog={defaultOpenCreate}
+                />
+              </LinksSelectionProvider>
             </div>
           </div>
         </DeleteLinkDialogProvider>

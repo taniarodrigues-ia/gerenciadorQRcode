@@ -1,5 +1,7 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { elevatedAccentCardClassName } from "@/lib/hover-surfaces";
+import { cn } from "@/lib/utils";
 
 export default function LinksLoading() {
   return (
@@ -11,7 +13,12 @@ export default function LinksLoading() {
         </div>
         <Skeleton className="h-10 w-32" />
       </div>
-      <Card className="overflow-visible shadow-sm">
+      <Card
+        className={cn(
+          elevatedAccentCardClassName(),
+          "overflow-visible ring-0 [--card-spacing:--spacing(6)]",
+        )}
+      >
         <CardHeader className="border-b">
           <Skeleton className="h-9 w-full max-w-xl" />
         </CardHeader>

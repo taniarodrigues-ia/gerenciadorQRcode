@@ -107,7 +107,7 @@ export function CreateLinkDialogProvider({
       >
         <DialogContent
           className={cn(
-            "flex max-h-[min(92dvh,48rem)] max-w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[calc(100%-2rem)]",
+            "flex min-h-0 max-h-[min(92dvh,48rem)] max-w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[calc(100%-2rem)]",
             isEdit ? "sm:max-w-2xl" : "sm:max-w-lg",
           )}
         >

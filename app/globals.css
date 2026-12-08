@@ -236,6 +236,149 @@
   border-left-width: 4px;
 }
 
+/* Cards de gráficos: tint e brilho seguem --primary / --chart-* da paleta */
+.dashboard-chart-card.links-elevated-surface {
+  --dashboard-chart-tint: 4%;
+  --dashboard-chart-glow: 10%;
+  --dashboard-chart-card-bg: color-mix(
+    in oklch,
+    var(--primary) var(--dashboard-chart-tint),
+    var(--card)
+  );
+  --dashboard-chart-grid-stroke: color-mix(
+    in oklch,
+    var(--primary) 12%,
+    var(--border)
+  );
+  background-color: var(--dashboard-chart-card-bg);
+  border-color: color-mix(in oklch, var(--primary) 20%, var(--border));
+  border-left-color: var(--primary);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.06),
+    0 4px 16px
+      color-mix(
+        in oklch,
+        var(--primary) var(--dashboard-chart-glow),
+        transparent
+      ),
+    inset 0 1px 0
+      color-mix(in oklch, var(--primary) 12%, rgb(255 255 255 / 0.9));
+}
+
+.dashboard-chart-card.links-elevated-surface:hover {
+  border-color: color-mix(in oklch, var(--primary) 32%, var(--border));
+  border-left-color: color-mix(in oklch, var(--primary) 92%, var(--foreground));
+  box-shadow:
+    0 8px 22px color-mix(in oklch, var(--primary) 18%, rgb(0 0 0 / 0.12)),
+    0 3px 8px color-mix(in oklch, var(--primary) 12%, rgb(0 0 0 / 0.06)),
+    inset 0 1px 0
+      color-mix(in oklch, var(--primary) 14%, rgb(255 255 255 / 0.95));
+}
+
+html[data-palette="lima"] .dashboard-chart-card.links-elevated-surface,
+html[data-palette="ciano"] .dashboard-chart-card.links-elevated-surface,
+html[data-palette="esmeralda"] .dashboard-chart-card.links-elevated-surface,
+html[data-palette="laranja-claro"]
+  .dashboard-chart-card.links-elevated-surface {
+  --dashboard-chart-tint: 8%;
+  --dashboard-chart-glow: 18%;
+}
+
+.dark .dashboard-chart-card.links-elevated-surface {
+  --dashboard-chart-tint: 10%;
+  --dashboard-chart-glow: 14%;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.4),
+    0 4px 18px
+      color-mix(
+        in oklch,
+        var(--primary) var(--dashboard-chart-glow),
+        transparent
+      ),
+    inset 0 1px 0
+      color-mix(in oklch, var(--primary) 10%, rgb(255 255 255 / 0.08));
+}
+
+.dark .dashboard-chart-card.links-elevated-surface:hover {
+  box-shadow:
+    0 10px 24px color-mix(in oklch, var(--primary) 22%, rgb(0 0 0 / 0.5)),
+    0 3px 8px rgb(0 0 0 / 0.35),
+    inset 0 1px 0
+      color-mix(in oklch, var(--primary) 12%, rgb(255 255 255 / 0.1));
+}
+
+html.dark[data-palette="lima"] .dashboard-chart-card.links-elevated-surface,
+html.dark[data-palette="ciano"] .dashboard-chart-card.links-elevated-surface,
+html.dark[data-palette="esmeralda"]
+  .dashboard-chart-card.links-elevated-surface,
+html.dark[data-palette="laranja-claro"]
+  .dashboard-chart-card.links-elevated-surface {
+  --dashboard-chart-tint: 14%;
+  --dashboard-chart-glow: 20%;
+}
+
+.dashboard-chart-card-mark {
+  width: 0.25rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    var(--primary) 0%,
+    color-mix(in oklch, var(--chart-2) 70%, var(--primary)) 100%
+  );
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--primary) 28%, transparent);
+}
+
+.dashboard-chart-card .dashboard-chart-legend-row {
+  border-color: color-mix(in oklch, var(--primary) 14%, var(--border));
+}
+
+.dashboard-stat-card-icon {
+  background-color: color-mix(in oklch, var(--primary) 14%, var(--card));
+  border-color: color-mix(in oklch, var(--primary) 24%, var(--border));
+  color: var(--primary);
+}
+
+.dashboard-stat-card-alert.dashboard-chart-card.links-elevated-accent.links-elevated-surface {
+  --dashboard-chart-card-bg: color-mix(
+    in oklch,
+    var(--destructive) 7%,
+    var(--card)
+  );
+  border-left-color: var(--destructive);
+  border-color: color-mix(in oklch, var(--destructive) 22%, var(--border));
+}
+
+.dashboard-stat-card-alert.dashboard-chart-card.links-elevated-surface:hover {
+  border-left-color: color-mix(
+    in oklch,
+    var(--destructive) 88%,
+    var(--foreground)
+  );
+  border-color: color-mix(in oklch, var(--destructive) 30%, var(--border));
+}
+
+.dashboard-stat-card-mark {
+  width: 0.2rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    var(--primary) 0%,
+    color-mix(in oklch, var(--chart-2) 70%, var(--primary)) 100%
+  );
+}
+
+.dashboard-stat-card-alert .dashboard-stat-card-mark {
+  background: linear-gradient(
+    180deg,
+    var(--destructive) 0%,
+    color-mix(in oklch, var(--destructive) 65%, var(--chart-5)) 100%
+  );
+}
+
 /* QR Code: relevo 3D com sombra na cor do tema (--primary) */
 .qr-theme-3d {
   border-color: color-mix(in oklch, var(--primary) 22%, var(--border));
@@ -307,7 +450,7 @@
 }
 
 :root,
-html[data-color-scheme="neutro"] {
+html[data-palette="neutro"] {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -344,7 +487,7 @@ html[data-color-scheme="neutro"] {
 
 /* Depois de :root — assim .dark prevalece quando a classe está no <html> */
 .dark,
-html.dark[data-color-scheme="neutro"] {
+html.dark[data-palette="neutro"] {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -384,7 +527,7 @@ html.light {
 }
 
 /* Paleta Lima (shadcn · neutro + acento lima) */
-html[data-color-scheme="lima"] {
+html[data-palette="lima"] {
   --primary: oklch(0.841 0.238 128.85);
   --primary-foreground: oklch(0.405 0.101 131.063);
   --secondary: oklch(0.967 0.001 286.375);
@@ -401,7 +544,7 @@ html[data-color-scheme="lima"] {
   --chart-5: oklch(0.453 0.124 130.933);
 }
 
-html.dark[data-color-scheme="lima"] {
+html.dark[data-palette="lima"] {
   --primary: oklch(0.768 0.233 130.85);
   --primary-foreground: oklch(0.405 0.101 131.063);
   --secondary: oklch(0.274 0.006 286.033);
@@ -416,6 +559,111 @@ html.dark[data-color-scheme="lima"] {
   --chart-3: oklch(0.648 0.2 131.684);
   --chart-4: oklch(0.532 0.157 131.589);
   --chart-5: oklch(0.453 0.124 130.933);
+}
+
+/* Paleta Ciano (shadcn · neutro + acento cyan, gráficos verde) */
+html[data-palette="ciano"] {
+  --primary: oklch(0.715 0.143 215);
+  --primary-foreground: oklch(0.99 0.01 200);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --accent: oklch(0.715 0.143 215);
+  --accent-foreground: oklch(0.28 0.04 220);
+  --ring: oklch(0.68 0.12 215);
+  --sidebar-primary: oklch(0.58 0.12 215);
+  --sidebar-primary-foreground: oklch(0.99 0.01 200);
+  --chart-1: oklch(0.871 0.15 154);
+  --chart-2: oklch(0.723 0.17 155);
+  --chart-3: oklch(0.596 0.14 156);
+  --chart-4: oklch(0.508 0.12 156);
+  --chart-5: oklch(0.432 0.1 156);
+}
+
+html.dark[data-palette="ciano"] {
+  --primary: oklch(0.78 0.12 215);
+  --primary-foreground: oklch(0.28 0.04 220);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --accent: oklch(0.78 0.12 215);
+  --accent-foreground: oklch(0.28 0.04 220);
+  --ring: oklch(0.52 0.09 215);
+  --sidebar-primary: oklch(0.78 0.12 215);
+  --sidebar-primary-foreground: oklch(0.28 0.04 220);
+  --chart-1: oklch(0.871 0.15 154);
+  --chart-2: oklch(0.723 0.17 155);
+  --chart-3: oklch(0.596 0.14 156);
+  --chart-4: oklch(0.508 0.12 156);
+  --chart-5: oklch(0.432 0.1 156);
+}
+
+/* Paleta Esmeralda (shadcn · acento esmeralda + gráficos verdes) */
+html[data-palette="esmeralda"] {
+  --primary: oklch(0.696 0.17 162.48);
+  --primary-foreground: oklch(0.99 0.01 165);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --accent: oklch(0.696 0.17 162.48);
+  --accent-foreground: oklch(0.28 0.05 165);
+  --ring: oklch(0.62 0.12 162);
+  --sidebar-primary: oklch(0.556 0.13 162);
+  --sidebar-primary-foreground: oklch(0.99 0.01 165);
+  --chart-1: oklch(0.871 0.15 154);
+  --chart-2: oklch(0.723 0.17 155);
+  --chart-3: oklch(0.596 0.14 156);
+  --chart-4: oklch(0.508 0.12 156);
+  --chart-5: oklch(0.432 0.1 156);
+}
+
+html.dark[data-palette="esmeralda"] {
+  --primary: oklch(0.765 0.177 163.223);
+  --primary-foreground: oklch(0.28 0.05 165);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --accent: oklch(0.765 0.177 163.223);
+  --accent-foreground: oklch(0.28 0.05 165);
+  --ring: oklch(0.52 0.1 162);
+  --sidebar-primary: oklch(0.765 0.177 163.223);
+  --sidebar-primary-foreground: oklch(0.28 0.05 165);
+  --chart-1: oklch(0.871 0.15 154);
+  --chart-2: oklch(0.723 0.17 155);
+  --chart-3: oklch(0.596 0.14 156);
+  --chart-4: oklch(0.508 0.12 156);
+  --chart-5: oklch(0.432 0.1 156);
+}
+
+/* Paleta Laranja claro (shadcn · laranja suave + gráficos âmbar) */
+html[data-palette="laranja-claro"] {
+  --primary: oklch(0.68 0.17 52);
+  --primary-foreground: oklch(0.99 0.01 90);
+  --secondary: oklch(0.975 0.02 85);
+  --secondary-foreground: oklch(0.32 0.06 45);
+  --accent: oklch(0.75 0.15 55);
+  --accent-foreground: oklch(0.36 0.08 42);
+  --ring: oklch(0.68 0.14 52);
+  --sidebar-primary: oklch(0.68 0.17 52);
+  --sidebar-primary-foreground: oklch(0.99 0.01 90);
+  --chart-1: oklch(0.898 0.14 85);
+  --chart-2: oklch(0.795 0.15 70);
+  --chart-3: oklch(0.705 0.16 55);
+  --chart-4: oklch(0.595 0.14 48);
+  --chart-5: oklch(0.488 0.11 42);
+}
+
+html.dark[data-palette="laranja-claro"] {
+  --primary: oklch(0.788 0.154 54);
+  --primary-foreground: oklch(0.32 0.06 42);
+  --secondary: oklch(0.274 0.02 55);
+  --secondary-foreground: oklch(0.985 0 0);
+  --accent: oklch(0.788 0.154 54);
+  --accent-foreground: oklch(0.32 0.06 42);
+  --ring: oklch(0.55 0.11 52);
+  --sidebar-primary: oklch(0.788 0.154 54);
+  --sidebar-primary-foreground: oklch(0.32 0.06 42);
+  --chart-1: oklch(0.898 0.14 85);
+  --chart-2: oklch(0.795 0.15 70);
+  --chart-3: oklch(0.705 0.16 55);
+  --chart-4: oklch(0.595 0.14 48);
+  --chart-5: oklch(0.488 0.11 42);
 }
 
 /* Ressalto no hover (somente mouse/trackpad) */
@@ -481,10 +729,22 @@ html.dark[data-color-scheme="lima"] {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
-    @apply font-sans;
+    @apply font-sans transition-colors duration-300 ease-out;
+  }
+  body {
+    @apply bg-background text-foreground transition-colors duration-300 ease-out;
+  }
+  [data-slot="card"],
+  .app-elevated-card,
+  [data-slot="sidebar"],
+  [data-slot="chart"] {
+    transition:
+      background-color 0.3s ease,
+      border-color 0.3s ease,
+      color 0.3s ease,
+      box-shadow 0.3s ease,
+      fill 0.3s ease,
+      stroke 0.3s ease;
   }
 }

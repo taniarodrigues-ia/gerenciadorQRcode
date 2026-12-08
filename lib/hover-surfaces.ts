@@ -12,6 +12,14 @@ export function elevatedAccentCardClassName(className?: string) {
   return cn(elevatedAccentCardClass, hoverTransitionClass, className);
 }
 
+/** Cards de gráficos do dashboard: fundo e sombra na cor da paleta ativa. */
+export const dashboardChartCardClass =
+  "dashboard-chart-card app-elevated-card links-elevated-surface links-elevated-accent links-elevated-card";
+
+export function dashboardChartCardClassName(className?: string) {
+  return cn(dashboardChartCardClass, hoverTransitionClass, className);
+}
+
 export const hoverRowClass = "hover-highlight-row";
 export const hoverCardClass = "hover-highlight-card";
 export const hoverSurfaceClass = "hover-highlight-surface";

@@ -89,7 +89,16 @@ export type Database = {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      dashboard_links_created_daily: {
+        Args: { p_days?: number };
+        Returns: { day: string; link_count: number }[];
+      };
+      dashboard_top_tags: {
+        Args: { p_limit?: number };
+        Returns: { tag_name: string; link_count: number }[];
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

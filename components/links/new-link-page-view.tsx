@@ -42,7 +42,7 @@ export function NewLinkPageView({
       <Card
         className={cn(
           elevatedAccentCardClassName(),
-          "ring-0 [--card-spacing:--spacing(6)]",
+          "ring-0 [--card-spacing:--spacing(6)] !overflow-visible",
         )}
       >
         <CardHeader className="border-b pb-5">

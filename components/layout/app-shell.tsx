@@ -23,10 +23,10 @@ export function AppShell({ children }: AppShellProps) {
       <Suspense fallback={null}>
         <AppSidebar />
       </Suspense>
-      <SidebarInset className="min-h-svh bg-muted/40">
+      <SidebarInset className="flex h-svh min-h-0 flex-col overflow-hidden bg-muted/40">
         <header
           className={cn(
-            "sticky top-0 z-10 flex shrink-0 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/75",
+            "z-10 flex shrink-0 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/75",
             APP_TOPBAR_HEIGHT_CLASS,
           )}
         >
@@ -40,7 +40,9 @@ export function AppShell({ children }: AppShellProps) {
           </Suspense>
           <ThemeToggle showLabel className="ml-2 shrink-0" />
         </header>
-        <div className="flex flex-1 flex-col">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-y-contain">
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

@@ -1,5 +1,5 @@
 export const LINKS_TABLE_COLUMNS_STORAGE_KEY =
-  "qr-links-table-column-widths:v1";
+  "qr-links-table-column-widths:v3";
 
 export type LinksTableColumnId =
   | "title"
@@ -18,13 +18,13 @@ export type LinksTableColumnConfig = {
 };
 
 export const LINKS_TABLE_COLUMN_CONFIG: LinksTableColumnConfig[] = [
-  { id: "title", label: "Título", defaultPercent: 10, minPercent: 8 },
-  { id: "shortUrl", label: "Link curto", defaultPercent: 21, minPercent: 14 },
-  { id: "destination", label: "Destino", defaultPercent: 21, minPercent: 14 },
+  { id: "title", label: "Título", defaultPercent: 14, minPercent: 10 },
+  { id: "shortUrl", label: "Link curto", defaultPercent: 17, minPercent: 12 },
+  { id: "destination", label: "Destino", defaultPercent: 17, minPercent: 12 },
   { id: "tags", label: "Tags", defaultPercent: 10, minPercent: 8 },
-  { id: "expiration", label: "Expiração", defaultPercent: 11, minPercent: 9 },
-  { id: "createdAt", label: "Criado em", defaultPercent: 13, minPercent: 11 },
-  { id: "actions", label: "Ações", defaultPercent: 14, minPercent: 13 },
+  { id: "expiration", label: "Expiração", defaultPercent: 14, minPercent: 12 },
+  { id: "createdAt", label: "Criado em", defaultPercent: 16, minPercent: 14 },
+  { id: "actions", label: "Ações", defaultPercent: 7, minPercent: 6 },
 ];
 
 export type LinksTableColumnWidths = Record<LinksTableColumnId, number>;

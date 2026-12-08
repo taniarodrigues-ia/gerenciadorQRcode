@@ -1,6 +1,8 @@
 "use client";
 
 import type { LinksListViewMode } from "@/lib/links/links-list-view";
+import { Label } from "@/components/ui/label";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
 type LinksListViewToggleProps = {
@@ -43,56 +45,42 @@ function GridIcon({ className }: { className?: string }) {
   );
 }
 
-const buttonBase =
-  "inline-flex h-10 flex-1 items-center justify-center gap-2 px-3 text-sm font-medium transition-colors focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:focus-visible:ring-zinc-100/15 sm:flex-none sm:min-w-[7.5rem]";
-
 export function LinksListViewToggle({
   value,
   onChange,
   className,
 }: LinksListViewToggleProps) {
   return (
-    <div
-      className={cn("w-full space-y-2 sm:w-auto", className)}
-      role="radiogroup"
-      aria-label="Modo de visualização da listagem"
-    >
-      <span className="block text-sm font-medium text-zinc-800 dark:text-zinc-200">
-        Visualização
-      </span>
-      <div className="flex overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-        <button
-          type="button"
-          role="radio"
-          aria-checked={value === "table"}
-          onClick={() => onChange("table")}
-          className={cn(
-            buttonBase,
-            value === "table"
-              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-              : "text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800",
-          )}
+    <div className={cn("flex w-auto flex-col items-end gap-2", className)}>
+      <Label className="text-foreground">Visualização</Label>
+      <ToggleGroup
+        value={[value]}
+        onValueChange={(next) => {
+          const picked = next[0];
+          if (picked === "table" || picked === "grid") {
+            onChange(picked);
+          }
+        }}
+        spacing={0}
+        variant="outline"
+        className="w-auto shrink-0 border border-border bg-muted/40 p-0.5"
+        aria-label="Modo de visualização da listagem"
+      >
+        <ToggleGroupItem
+          value="table"
+          className="h-9 min-w-[6.75rem] gap-2 data-pressed:bg-primary data-pressed:text-primary-foreground"
         >
           <TableIcon className="h-4 w-4 shrink-0" />
           Tabela
-        </button>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={value === "grid"}
-          onClick={() => onChange("grid")}
-          className={cn(
-            buttonBase,
-            "border-l border-zinc-200 dark:border-zinc-700",
-            value === "grid"
-              ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-              : "text-zinc-700 hover:bg-zinc-50 dark:text-zinc-300 dark:hover:bg-zinc-800",
-          )}
+        </ToggleGroupItem>
+        <ToggleGroupItem
+          value="grid"
+          className="h-9 min-w-[6.75rem] gap-2 data-pressed:bg-primary data-pressed:text-primary-foreground"
         >
           <GridIcon className="h-4 w-4 shrink-0" />
           Cards
-        </button>
-      </div>
+        </ToggleGroupItem>
+      </ToggleGroup>
     </div>
   );
 }

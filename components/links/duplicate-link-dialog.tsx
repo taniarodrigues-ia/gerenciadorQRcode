@@ -4,16 +4,22 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
-  useId,
-  useRef,
   useState,
   useTransition,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
 import { duplicateLink } from "@/app/actions/duplicate-link";
-import { linkCardTileActionBase } from "@/components/links/link-qr-dialog";
+import { linkCardTileClassName } from "@/components/links/link-action-ui";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { LinkListItem } from "@/lib/links/list-links";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -25,7 +31,7 @@ type DuplicateLinkDialogContextValue = {
 const DuplicateLinkDialogContext =
   createContext<DuplicateLinkDialogContextValue | null>(null);
 
-function useDuplicateLinkDialog() {
+export function useDuplicateLinkDialog() {
   const value = useContext(DuplicateLinkDialogContext);
   if (!value) {
     throw new Error(
@@ -53,12 +59,6 @@ function CopyIcon({ className }: { className?: string }) {
   );
 }
 
-const primaryButtonClass =
-  "inline-flex h-10 items-center justify-center rounded-lg bg-zinc-900 px-5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white";
-
-const ghostButtonClass =
-  "inline-flex h-10 items-center justify-center rounded-lg border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800";
-
 export function DuplicateLinkDialogProvider({
   children,
 }: {
@@ -67,9 +67,6 @@ export function DuplicateLinkDialogProvider({
   const router = useRouter();
   const [link, setLink] = useState<LinkListItem | null>(null);
   const [isPending, startTransition] = useTransition();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const titleId = useId();
-  const descriptionId = useId();
 
   const open = link !== null;
   const displayTitle = link?.title?.trim() || link?.slug || "";
@@ -98,93 +95,52 @@ export function DuplicateLinkDialogProvider({
     });
   }, [link, router]);
 
-  useEffect(() => {
-    if (!open) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isPending) closeDialog();
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    panelRef.current?.focus();
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, closeDialog, isPending]);
-
   return (
     <DuplicateLinkDialogContext.Provider value={{ openDuplicateLink }}>
       {children}
 
-      {open && link ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button
-            type="button"
-            aria-label="Fechar confirmação"
-            className="absolute inset-0 bg-zinc-900/50 backdrop-blur-[1px] dark:bg-black/60"
-            onClick={closeDialog}
-            disabled={isPending}
-          />
-
-          <div
-            ref={panelRef}
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            aria-describedby={descriptionId}
-            tabIndex={-1}
-            className="relative z-10 w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900"
-          >
-            <header className="mb-4">
-              <h2
-                id={titleId}
-                className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50"
-              >
-                Duplicar link?
-              </h2>
-              <p
-                id={descriptionId}
-                className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400"
-              >
-                Será criado um novo link com o mesmo destino, tags e expiração
-                de{" "}
-                <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                  {displayTitle}
-                </span>
-                . O slug será novo (novo QR Code); o título ganha{" "}
-                <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                  (cópia)
-                </span>
-                .
-              </p>
-            </header>
-
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={closeDialog}
-                disabled={isPending}
-                className={ghostButtonClass}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={confirmDuplicate}
-                disabled={isPending}
-                className={primaryButtonClass}
-              >
-                {isPending ? "Duplicando…" : "Duplicar link"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <Dialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) closeDialog();
+        }}
+      >
+        <DialogContent className="sm:max-w-md" showCloseButton={!isPending}>
+          {link ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Duplicar link?</DialogTitle>
+                <DialogDescription>
+                  Será criado um novo link com o mesmo destino, tags e expiração
+                  de{" "}
+                  <span className="font-medium text-foreground">
+                    {displayTitle}
+                  </span>
+                  . O slug será novo (novo QR Code); o título ganha{" "}
+                  <span className="font-medium text-foreground">(cópia)</span>.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="border-0 bg-transparent p-0 sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={closeDialog}
+                  disabled={isPending}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  onClick={confirmDuplicate}
+                  disabled={isPending}
+                >
+                  {isPending ? "Duplicando…" : "Duplicar link"}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </DuplicateLinkDialogContext.Provider>
   );
 }
@@ -207,19 +163,17 @@ export function DuplicateLinkButton({
   }
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="sm"
       onClick={() => openDuplicateLink(link)}
-      className={cn(
-        linkCardTileActionBase,
-        "text-zinc-800 dark:text-zinc-100",
-        className,
-      )}
+      className={cn(linkCardTileClassName(), className)}
       aria-label="Duplicar link"
       title="Duplicar link"
     >
-      <CopyIcon className="h-3.5 w-3.5 shrink-0 text-zinc-700 dark:text-zinc-200" />
+      <CopyIcon className="h-3.5 w-3.5 shrink-0" />
       Duplicar
-    </button>
+    </Button>
   );
 }

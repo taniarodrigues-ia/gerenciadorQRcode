@@ -1,28 +1,52 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "react-day-picker/style.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
-
-:root,
-.light {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-.dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-}
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-mono: var(--font-geist-mono);
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-sans: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /* Tabela de links: divisórias com leve relevo (linhas + colunas) */
@@ -111,8 +135,9 @@ body {
 /* Fora de @layer para prevalecer sobre utilitários Tailwind nos botões do card */
 /* Cards e botões da grade: borda, sombra e leve ressalto no hover */
 .links-elevated-surface {
-  border: 1px solid rgb(228 228 231 / 0.95);
-  background-color: white;
+  border: 1px solid var(--border);
+  background-color: var(--card);
+  color: var(--card-foreground);
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.06),
     0 2px 6px rgb(0 0 0 / 0.04),
@@ -134,17 +159,17 @@ body {
     inset 0 -1px 0 rgb(0 0 0 / 0.04);
 }
 
-/* Grade: faixa lateral preta (estilo referência) — cards e botões */
+/* Grade: faixa lateral na cor do tema (--primary) — cards e botões */
 .links-elevated-accent.links-elevated-surface {
   border-width: 1px;
-  border-color: rgb(212 212 216 / 0.9);
+  border-color: var(--border);
   border-left-width: 5px;
-  border-left-color: rgb(9 9 11);
+  border-left-color: var(--primary);
 }
 
 .links-elevated-accent.links-elevated-surface:hover {
-  border-color: rgb(161 161 170 / 0.85);
-  border-left-color: rgb(9 9 11);
+  border-color: color-mix(in oklch, var(--ring) 24%, var(--border));
+  border-left-color: color-mix(in oklch, var(--primary) 88%, var(--foreground));
 }
 
 .links-elevated-card.links-elevated-surface {
@@ -163,8 +188,8 @@ body {
 }
 
 .dark .links-elevated-surface {
-  border-color: rgb(63 63 70 / 0.95);
-  background-color: rgb(24 24 27);
+  border-color: var(--border);
+  background-color: var(--card);
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.4),
     0 2px 6px rgb(0 0 0 / 0.25),
@@ -183,14 +208,14 @@ body {
 
 .dark .links-elevated-accent.links-elevated-surface {
   border-width: 1px;
-  border-color: rgb(63 63 70 / 0.95);
+  border-color: var(--border);
   border-left-width: 5px;
-  border-left-color: rgb(244 244 245);
+  border-left-color: var(--primary);
 }
 
 .dark .links-elevated-accent.links-elevated-surface:hover {
-  border-color: rgb(82 82 91);
-  border-left-color: rgb(250 250 250);
+  border-color: color-mix(in oklch, var(--ring) 28%, var(--border));
+  border-left-color: color-mix(in oklch, var(--primary) 92%, white);
 }
 
 .dark .links-elevated-card.links-elevated-surface {
@@ -211,6 +236,64 @@ body {
   border-left-width: 4px;
 }
 
+/* QR Code: relevo 3D com sombra na cor do tema (--primary) */
+.qr-theme-3d {
+  border-color: color-mix(in oklch, var(--primary) 22%, var(--border));
+  box-shadow:
+    0 1px 0 color-mix(in oklch, var(--primary) 38%, transparent),
+    0 3px 8px color-mix(in oklch, var(--primary) 16%, rgb(0 0 0 / 0.07)),
+    0 8px 18px color-mix(in oklch, var(--primary) 10%, rgb(0 0 0 / 0.05)),
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -2px 5px color-mix(in oklch, var(--primary) 9%, rgb(0 0 0 / 0.06));
+  transition:
+    transform 0.28s ease,
+    box-shadow 0.28s ease,
+    border-color 0.28s ease,
+    background-color 0.28s ease,
+    color 0.28s ease;
+}
+
+.dark .qr-theme-3d {
+  box-shadow:
+    0 1px 0 color-mix(in oklch, var(--primary) 48%, transparent),
+    0 3px 10px color-mix(in oklch, var(--primary) 22%, rgb(0 0 0 / 0.45)),
+    0 10px 22px color-mix(in oklch, var(--primary) 14%, rgb(0 0 0 / 0.35)),
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    inset 0 -2px 6px color-mix(in oklch, var(--primary) 14%, rgb(0 0 0 / 0.35));
+}
+
+.link-grid-card:hover .qr-theme-3d,
+.app-elevated-card:hover .qr-theme-3d,
+.qr-theme-3d:hover {
+  transform: translateY(-3px) scale(1.03);
+  border-color: color-mix(in oklch, var(--primary) 40%, var(--border));
+  box-shadow:
+    0 2px 0 color-mix(in oklch, var(--primary) 55%, transparent),
+    0 6px 14px color-mix(in oklch, var(--primary) 32%, rgb(0 0 0 / 0.1)),
+    0 16px 32px color-mix(in oklch, var(--primary) 24%, rgb(0 0 0 / 0.12)),
+    0 0 0 1px color-mix(in oklch, var(--primary) 18%, transparent),
+    inset 0 2px 0 rgb(255 255 255 / 0.95),
+    inset 0 -4px 8px color-mix(in oklch, var(--primary) 16%, rgb(0 0 0 / 0.08));
+}
+
+.dark .link-grid-card:hover .qr-theme-3d,
+.dark .app-elevated-card:hover .qr-theme-3d,
+.dark .qr-theme-3d:hover {
+  box-shadow:
+    0 2px 0 color-mix(in oklch, var(--primary) 62%, transparent),
+    0 8px 18px color-mix(in oklch, var(--primary) 36%, rgb(0 0 0 / 0.5)),
+    0 20px 40px color-mix(in oklch, var(--primary) 26%, rgb(0 0 0 / 0.45)),
+    0 0 0 1px color-mix(in oklch, var(--primary) 28%, transparent),
+    inset 0 2px 0 rgb(255 255 255 / 0.14),
+    inset 0 -4px 10px color-mix(in oklch, var(--primary) 18%, rgb(0 0 0 / 0.4));
+}
+
+.link-grid-card:hover .qr-theme-3d-badge,
+.app-elevated-card:hover .qr-theme-3d-badge {
+  background-color: color-mix(in oklch, var(--primary) 12%, var(--card));
+  color: var(--primary);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .links-elevated-surface {
     transition:
@@ -220,5 +303,188 @@ body {
 
   .links-elevated-surface:hover {
     transform: none;
+  }
+}
+
+:root,
+html[data-color-scheme="neutro"] {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+/* Depois de :root — assim .dark prevalece quando a classe está no <html> */
+.dark,
+html.dark[data-color-scheme="neutro"] {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+}
+
+html.light {
+  color-scheme: light;
+}
+
+/* Paleta Lima (shadcn · neutro + acento lima) */
+html[data-color-scheme="lima"] {
+  --primary: oklch(0.841 0.238 128.85);
+  --primary-foreground: oklch(0.405 0.101 131.063);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --accent: oklch(0.841 0.238 128.85);
+  --accent-foreground: oklch(0.405 0.101 131.063);
+  --ring: oklch(0.708 0 0);
+  --sidebar-primary: oklch(0.648 0.2 131.684);
+  --sidebar-primary-foreground: oklch(0.986 0.031 120.757);
+  --chart-1: oklch(0.897 0.196 126.665);
+  --chart-2: oklch(0.768 0.233 130.85);
+  --chart-3: oklch(0.648 0.2 131.684);
+  --chart-4: oklch(0.532 0.157 131.589);
+  --chart-5: oklch(0.453 0.124 130.933);
+}
+
+html.dark[data-color-scheme="lima"] {
+  --primary: oklch(0.768 0.233 130.85);
+  --primary-foreground: oklch(0.405 0.101 131.063);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --accent: oklch(0.768 0.233 130.85);
+  --accent-foreground: oklch(0.405 0.101 131.063);
+  --ring: oklch(0.556 0 0);
+  --sidebar-primary: oklch(0.768 0.233 130.85);
+  --sidebar-primary-foreground: oklch(0.274 0.072 132.109);
+  --chart-1: oklch(0.897 0.196 126.665);
+  --chart-2: oklch(0.768 0.233 130.85);
+  --chart-3: oklch(0.648 0.2 131.684);
+  --chart-4: oklch(0.532 0.157 131.589);
+  --chart-5: oklch(0.453 0.124 130.933);
+}
+
+/* Ressalto no hover (somente mouse/trackpad) */
+@layer components {
+  .hover-highlight-row,
+  .hover-highlight-card,
+  .hover-highlight-surface,
+  .hover-highlight-link {
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.2s ease,
+      color 0.2s ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hover-highlight-row:hover {
+      background-color: color-mix(in oklch, var(--muted) 72%, transparent);
+      box-shadow: inset 3px 0 0
+        color-mix(in oklch, var(--primary) 55%, transparent);
+    }
+
+    .hover-highlight-card:hover {
+      border-color: color-mix(in oklch, var(--ring) 28%, var(--border));
+      background-color: color-mix(in oklch, var(--card) 88%, var(--muted));
+      box-shadow:
+        0 6px 16px rgb(0 0 0 / 0.08),
+        0 1px 3px rgb(0 0 0 / 0.04);
+      transform: translateY(-1px);
+    }
+
+    .hover-highlight-surface:hover {
+      border-color: color-mix(in oklch, var(--ring) 22%, var(--border));
+      background-color: color-mix(in oklch, var(--muted) 42%, transparent);
+      box-shadow: 0 2px 8px rgb(0 0 0 / 0.05);
+    }
+
+    .hover-highlight-link:hover {
+      background-color: color-mix(in oklch, var(--muted) 50%, transparent);
+      color: var(--foreground);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-highlight-card:hover {
+    transform: none;
+  }
+
+  .link-grid-card:hover {
+    transform: none;
+  }
+
+  .link-grid-card:hover .qr-theme-3d,
+  .app-elevated-card:hover .qr-theme-3d,
+  .qr-theme-3d:hover {
+    transform: none;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
   }
 }

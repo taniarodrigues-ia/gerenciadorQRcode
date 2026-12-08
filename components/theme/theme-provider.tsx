@@ -9,16 +9,32 @@ import {
   type ReactNode,
 } from "react";
 import {
-  getPreferredTheme,
+  getDefaultAppearance,
+  isColorScheme,
   isTheme,
-  THEME_STORAGE_KEY,
+  readAppearanceFromStorage,
+  serializeAppearance,
+  type AppearancePreferences,
+  type ColorScheme,
   type Theme,
+  APPEARANCE_STORAGE_KEY,
+  THEME_STORAGE_KEY,
 } from "@/lib/theme";
 
+const SERVER_APPEARANCE_SNAPSHOT = getDefaultAppearance();
+
+let cachedClientAppearance: AppearancePreferences = SERVER_APPEARANCE_SNAPSHOT;
+
 type ThemeContextValue = {
+  /** Modo claro/escuro (compatível com Sonner e código existente). */
   theme: Theme;
+  mode: Theme;
+  colorScheme: ColorScheme;
   setTheme: (theme: Theme) => void;
+  setMode: (mode: Theme) => void;
+  setColorScheme: (colorScheme: ColorScheme) => void;
   toggleTheme: () => void;
+  toggleMode: () => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -29,17 +45,38 @@ function notifyThemeListeners() {
   themeListeners.forEach((listener) => listener());
 }
 
-function applyTheme(theme: Theme) {
+function applyAppearance(preferences: AppearancePreferences) {
   const root = document.documentElement;
   root.classList.remove("light", "dark");
-  root.classList.add(theme);
+  root.classList.add(preferences.mode);
+  root.style.colorScheme = preferences.mode;
+  root.dataset.colorScheme = preferences.colorScheme;
 }
 
-function readThemeFromDom(): Theme {
+function readAppearanceFromDom(): AppearancePreferences {
   if (typeof document === "undefined") {
-    return getPreferredTheme();
+    return SERVER_APPEARANCE_SNAPSHOT;
   }
-  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+
+  const mode = document.documentElement.classList.contains("dark")
+    ? "dark"
+    : "light";
+  const schemeAttr = document.documentElement.dataset.colorScheme;
+  const colorScheme = isColorScheme(schemeAttr) ? schemeAttr : "neutro";
+
+  if (
+    cachedClientAppearance.mode === mode &&
+    cachedClientAppearance.colorScheme === colorScheme
+  ) {
+    return cachedClientAppearance;
+  }
+
+  cachedClientAppearance = {
+    version: 1,
+    mode,
+    colorScheme,
+  };
+  return cachedClientAppearance;
 }
 
 function subscribeTheme(listener: () => void) {
@@ -47,44 +84,80 @@ function subscribeTheme(listener: () => void) {
   return () => themeListeners.delete(listener);
 }
 
-function setThemeExternal(theme: Theme) {
-  applyTheme(theme);
+function persistAppearance(preferences: AppearancePreferences) {
+  applyAppearance(preferences);
+  cachedClientAppearance = preferences;
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    localStorage.setItem(
+      APPEARANCE_STORAGE_KEY,
+      serializeAppearance(preferences),
+    );
+    localStorage.setItem(THEME_STORAGE_KEY, preferences.mode);
   } catch {
     // ignorar
   }
   notifyThemeListeners();
 }
 
+function patchAppearance(patch: Partial<AppearancePreferences>) {
+  const current = readAppearanceFromDom();
+  const next: AppearancePreferences = {
+    version: 1,
+    mode: patch.mode ?? current.mode,
+    colorScheme: patch.colorScheme ?? current.colorScheme,
+  };
+  persistAppearance(next);
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const theme = useSyncExternalStore(
+  const appearance = useSyncExternalStore(
     subscribeTheme,
-    readThemeFromDom,
-    getPreferredTheme,
+    readAppearanceFromDom,
+    () => SERVER_APPEARANCE_SNAPSHOT,
   );
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(THEME_STORAGE_KEY);
-      if (isTheme(stored) && stored !== readThemeFromDom()) {
-        setThemeExternal(stored);
-      }
-    } catch {
-      // ignorar
+    const stored = readAppearanceFromStorage();
+    const dom = readAppearanceFromDom();
+    if (stored.mode !== dom.mode || stored.colorScheme !== dom.colorScheme) {
+      persistAppearance(stored);
     }
   }, []);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
-      theme,
-      setTheme: setThemeExternal,
+      theme: appearance.mode,
+      mode: appearance.mode,
+      colorScheme: appearance.colorScheme,
+      setTheme: (mode) => {
+        if (isTheme(mode)) {
+          patchAppearance({ mode });
+        }
+      },
+      setMode: (mode) => {
+        if (isTheme(mode)) {
+          patchAppearance({ mode });
+        }
+      },
+      setColorScheme: (colorScheme) => {
+        if (isColorScheme(colorScheme)) {
+          patchAppearance({ colorScheme });
+        }
+      },
       toggleTheme: () => {
-        const current = readThemeFromDom();
-        setThemeExternal(current === "dark" ? "light" : "dark");
+        const current = readAppearanceFromDom();
+        patchAppearance({
+          mode: current.mode === "dark" ? "light" : "dark",
+        });
+      },
+      toggleMode: () => {
+        const current = readAppearanceFromDom();
+        patchAppearance({
+          mode: current.mode === "dark" ? "light" : "dark",
+        });
       },
     }),
-    [theme],
+    [appearance.mode, appearance.colorScheme],
   );
 
   return (

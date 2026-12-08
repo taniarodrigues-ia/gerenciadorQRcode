@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useTransition,
-  type ReactNode,
-} from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { bulkDeleteLinks } from "@/app/actions/bulk-delete-links";
 import { bulkUpdateLinksTags } from "@/app/actions/bulk-update-links-tags";
@@ -18,110 +9,26 @@ import {
   type TagOption,
 } from "@/components/forms/tag-multi-select";
 import { useLinksSelection } from "@/components/links/links-selection-context";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { toast } from "@/lib/toast";
-import { cn } from "@/lib/utils";
-
-const barButtonClass =
-  "inline-flex h-9 items-center justify-center rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-zinc-100/15";
-
-const ghostBarButtonClass = cn(
-  barButtonClass,
-  "border border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800",
-);
-
-const dangerBarButtonClass = cn(
-  barButtonClass,
-  "bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500",
-);
-
-const primaryBarButtonClass = cn(
-  barButtonClass,
-  "bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white",
-);
-
-const modalGhostButtonClass =
-  "inline-flex h-10 items-center justify-center rounded-lg border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800";
-
-const modalDangerButtonClass =
-  "inline-flex h-10 items-center justify-center rounded-lg bg-red-600 px-5 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 disabled:cursor-not-allowed disabled:opacity-60";
-
-const modalPrimaryButtonClass =
-  "inline-flex h-10 items-center justify-center rounded-lg bg-zinc-900 px-5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white";
-
-function ModalShell({
-  open,
-  title,
-  description,
-  onClose,
-  children,
-  footer,
-}: {
-  open: boolean;
-  title: string;
-  description: string;
-  onClose: () => void;
-  children: ReactNode;
-  footer: ReactNode;
-}) {
-  const titleId = useId();
-  const descriptionId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-    panelRef.current?.focus();
-
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center"
-      role="presentation"
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-zinc-900/40 dark:bg-black/60"
-        aria-label="Fechar"
-        onClick={onClose}
-      />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descriptionId}
-        tabIndex={-1}
-        className="relative z-10 w-full max-w-md rounded-xl border border-zinc-200 bg-white p-5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900"
-      >
-        <h2
-          id={titleId}
-          className="text-lg font-semibold text-zinc-900 dark:text-zinc-50"
-        >
-          {title}
-        </h2>
-        <p
-          id={descriptionId}
-          className="mt-2 text-sm text-zinc-600 dark:text-zinc-400"
-        >
-          {description}
-        </p>
-        <div className="mt-4">{children}</div>
-        <div className="mt-6 flex flex-wrap justify-end gap-2">{footer}</div>
-      </div>
-    </div>
-  );
-}
+import { ChevronDownIcon, TagsIcon, Trash2Icon } from "lucide-react";
 
 export function LinksBulkActionsBar({ tags }: { tags: TagOption[] }) {
   const router = useRouter();
@@ -186,110 +93,134 @@ export function LinksBulkActionsBar({ tags }: { tags: TagOption[] }) {
 
   return (
     <>
-      <div
+      <Card
+        className="mb-4 border-primary/20 bg-primary/5 shadow-sm"
         role="region"
         aria-label="Ações em massa"
-        className="links-elevated-surface links-elevated-accent links-elevated-card mb-4 flex flex-col gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
       >
-        <p className="text-sm font-medium text-zinc-900 dark:text-zinc-50">
-          {selectedCount}{" "}
-          {selectedCount === 1 ? "link selecionado" : "links selecionados"}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={ghostBarButtonClass}
-            onClick={clear}
-            disabled={isPending}
-          >
-            Limpar seleção
-          </button>
-          <button
-            type="button"
-            className={primaryBarButtonClass}
-            onClick={() => setTagsOpen(true)}
-            disabled={isPending}
-          >
-            Alterar tags
-          </button>
-          <button
-            type="button"
-            className={dangerBarButtonClass}
-            onClick={() => setDeleteOpen(true)}
-            disabled={isPending}
-          >
-            Excluir
-          </button>
-        </div>
-      </div>
-
-      <ModalShell
-        open={deleteOpen}
-        title="Excluir links selecionados?"
-        description={`Esta ação remove ${selectedCount} link${selectedCount === 1 ? "" : "s"} permanentemente. Os QR Codes deixam de redirecionar.`}
-        onClose={closeDelete}
-        footer={
-          <>
-            <button
+        <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <Badge variant="default" className="tabular-nums">
+              {selectedCount}
+            </Badge>
+            {selectedCount === 1 ? "link selecionado" : "links selecionados"}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
               type="button"
-              className={modalGhostButtonClass}
+              variant="outline"
+              size="sm"
+              onClick={clear}
+              disabled={isPending}
+            >
+              Limpar seleção
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button type="button" size="sm" disabled={isPending}>
+                    Ações em massa
+                    <ChevronDownIcon className="opacity-70" />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={() => setTagsOpen(true)}>
+                    <TagsIcon />
+                    Alterar tags
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <Trash2Icon />
+                    Excluir
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={deleteOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) closeDelete();
+        }}
+      >
+        <DialogContent className="sm:max-w-md" showCloseButton={!isPending}>
+          <DialogHeader>
+            <DialogTitle>Excluir links selecionados?</DialogTitle>
+            <DialogDescription>
+              Esta ação remove {selectedCount} link
+              {selectedCount === 1 ? "" : "s"} permanentemente. Os QR Codes
+              deixam de redirecionar. Confirme apenas se tiver certeza — não há
+              como desfazer.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="border-0 bg-transparent p-0 sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
               onClick={closeDelete}
               disabled={isPending}
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={modalDangerButtonClass}
+              variant="destructive"
               onClick={confirmDelete}
               disabled={isPending}
+              className="bg-destructive text-white hover:bg-destructive/90 dark:text-white"
             >
               {isPending ? "Excluindo…" : "Excluir"}
-            </button>
-          </>
-        }
-      >
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Confirme apenas se tiver certeza. Não há como desfazer.
-        </p>
-      </ModalShell>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      <ModalShell
+      <Dialog
         open={tagsOpen}
-        title="Alterar tags em massa"
-        description={`As tags escolhidas substituem as tags atuais em ${selectedCount} link${selectedCount === 1 ? "" : "s"}. Deixe vazio para remover todas as tags.`}
-        onClose={closeTags}
-        footer={
-          <>
-            <button
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) closeTags();
+        }}
+      >
+        <DialogContent className="sm:max-w-md" showCloseButton={!isPending}>
+          <DialogHeader>
+            <DialogTitle>Alterar tags em massa</DialogTitle>
+            <DialogDescription>
+              As tags escolhidas substituem as tags atuais em {selectedCount}{" "}
+              link{selectedCount === 1 ? "" : "s"}. Deixe vazio para remover
+              todas as tags.
+            </DialogDescription>
+          </DialogHeader>
+          <TagMultiSelect
+            tags={tags}
+            value={tagIds}
+            onValueChange={setTagIds}
+            label="Tags"
+            placeholder="Selecionar tags"
+            withFormFields={false}
+            showToasts={false}
+          />
+          <DialogFooter className="border-0 bg-transparent p-0 sm:justify-end">
+            <Button
               type="button"
-              className={modalGhostButtonClass}
+              variant="outline"
               onClick={closeTags}
               disabled={isPending}
             >
               Cancelar
-            </button>
-            <button
-              type="button"
-              className={modalPrimaryButtonClass}
-              onClick={confirmTags}
-              disabled={isPending}
-            >
+            </Button>
+            <Button type="button" onClick={confirmTags} disabled={isPending}>
               {isPending ? "Salvando…" : "Aplicar tags"}
-            </button>
-          </>
-        }
-      >
-        <TagMultiSelect
-          tags={tags}
-          value={tagIds}
-          onValueChange={setTagIds}
-          label="Tags"
-          placeholder="Selecionar tags"
-          withFormFields={false}
-          showToasts={false}
-        />
-      </ModalShell>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

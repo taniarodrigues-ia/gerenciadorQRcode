@@ -14,9 +14,7 @@ import {
   LinkSelectCheckbox,
 } from "@/components/links/link-select-checkbox";
 import { useLinksSelection } from "@/components/links/links-selection-context";
-import { EditLinkButton } from "@/components/links/create-link-dialog";
-import { DeleteLinkButton } from "@/components/links/delete-link-dialog";
-import { LinkQrCodeButton } from "@/components/links/link-qr-dialog";
+import { LinkRowActionsMenu } from "@/components/links/link-row-actions-menu";
 import type { LinkListItem } from "@/lib/links/list-links";
 import {
   getDefaultLinksTableColumnWidths,
@@ -31,6 +29,8 @@ import {
   formatLinkDateTime,
   getExpirationDisplay,
 } from "@/lib/links/link-status";
+import { Badge } from "@/components/ui/badge";
+import { hoverRowClass, hoverTransitionClass } from "@/lib/hover-surfaces";
 import { cn } from "@/lib/utils";
 
 export type LinkRowModel = {
@@ -40,54 +40,72 @@ export type LinkRowModel = {
 };
 
 const thClass =
-  "relative px-4 py-3 text-left align-middle text-sm font-bold text-zinc-900 dark:text-zinc-100";
+  "relative px-3 py-3 text-left align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4";
 const tdClass =
-  "max-w-0 px-4 py-3.5 align-middle text-sm text-zinc-700 dark:text-zinc-300";
-
-const tableActionGroupClass =
-  "inline-flex shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-600 dark:bg-zinc-900";
-
-const tableActionButtonInGroupClass =
-  "rounded-none border-0 shadow-none focus-visible:z-10";
+  "px-3 py-3 text-left align-middle text-sm text-foreground sm:px-4";
+const tdTruncateClass = "max-w-0 min-w-0 truncate";
+const tdFitClass = "whitespace-nowrap";
 
 const urlLinkClass =
-  "block min-w-0 truncate font-mono text-[13px] leading-snug text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400";
+  "hover-highlight-link block min-w-0 truncate rounded-md px-1 py-0.5 font-mono text-xs leading-snug text-muted-foreground underline-offset-2 hover:underline";
 
 function ExpirationPill({ expiresAt }: { expiresAt: string | null }) {
   const { label, tone } = getExpirationDisplay(expiresAt);
+  const truncateLabel = label.length > 22;
 
   return (
-    <span
+    <Badge
+      variant={
+        tone === "danger"
+          ? "destructive"
+          : tone === "warning"
+            ? "secondary"
+            : "outline"
+      }
       className={cn(
-        "inline-flex max-w-full truncate rounded-full px-2.5 py-1 text-xs font-medium leading-snug",
-        tone === "neutral" &&
-          "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
+        "max-w-full font-normal",
+        truncateLabel ? "truncate" : "whitespace-nowrap",
         tone === "warning" &&
-          "bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100",
-        tone === "danger" &&
-          "bg-red-50 text-red-800 dark:bg-red-950/50 dark:text-red-200",
+          "border-amber-300/80 bg-amber-50 text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100",
+        tone === "neutral" && "text-muted-foreground",
       )}
       title={label}
     >
       {label}
-    </span>
+    </Badge>
   );
 }
 
 function TagsCell({ tags }: { tags: LinkListItem["tags"] }) {
   if (tags.length === 0) {
-    return <span className="text-zinc-400 dark:text-zinc-500">—</span>;
+    return (
+      <Badge variant="outline" className="font-normal text-muted-foreground">
+        Sem tag
+      </Badge>
+    );
   }
 
-  const label = tags.map((tag) => tag.name).join(", ");
+  const visible = tags.slice(0, 2);
+  const rest = tags.length - visible.length;
+  const allNames = tags.map((tag) => tag.name).join(", ");
 
   return (
-    <span
-      className="block min-w-0 truncate text-zinc-700 dark:text-zinc-300"
-      title={label}
-    >
-      {label}
-    </span>
+    <div className="flex min-w-0 flex-wrap items-center gap-1" title={allNames}>
+      {visible.map((tag) => (
+        <Badge
+          key={tag.id}
+          variant="secondary"
+          className="max-w-[6.5rem] truncate font-normal"
+        >
+          {tag.name}
+        </Badge>
+      ))}
+      {rest > 0 ? (
+        <Badge variant="outline" className="font-normal tabular-nums">
+          +{rest}
+        </Badge>
+      ) : null}
+    </div>
   );
 }
 
@@ -108,45 +126,6 @@ function ExternalUrlLink({
     >
       {children}
     </a>
-  );
-}
-
-function LinkRowActions({
-  link,
-  shortUrl,
-  displayTitle,
-}: {
-  link: LinkListItem;
-  shortUrl: string;
-  displayTitle: string;
-}) {
-  return (
-    <div className="flex justify-center">
-      <div className={tableActionGroupClass}>
-        <LinkQrCodeButton
-          displayTitle={displayTitle}
-          shortUrl={shortUrl}
-          compact
-          className={tableActionButtonInGroupClass}
-        />
-        <EditLinkButton
-          link={link}
-          compact
-          className={cn(
-            tableActionButtonInGroupClass,
-            "border-l border-zinc-200 dark:border-zinc-600",
-          )}
-        />
-        <DeleteLinkButton
-          link={link}
-          compact
-          className={cn(
-            tableActionButtonInGroupClass,
-            "border-l border-zinc-200 dark:border-zinc-600",
-          )}
-        />
-      </div>
-    </div>
   );
 }
 
@@ -293,10 +272,7 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
 
   const headerCells = LINKS_TABLE_COLUMN_CONFIG.map((column, index) => {
     const isLast = index === LINKS_TABLE_COLUMN_CONFIG.length - 1;
-    const alignCenter =
-      column.id === "tags" ||
-      column.id === "expiration" ||
-      column.id === "actions";
+    const alignCenter = column.id === "actions";
 
     return (
       <th
@@ -336,9 +312,9 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
     >
       <div
         ref={tableWrapRef}
-        className="w-full min-w-0 overflow-x-auto rounded-xl border border-zinc-200/90 bg-white shadow-sm ring-1 ring-black/[0.02] dark:border-zinc-700/90 dark:bg-zinc-900 dark:ring-white/[0.04]"
+        className="w-full min-w-0 overflow-x-auto rounded-xl border border-border bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5"
       >
-        <table className="links-data-table w-full min-w-[62rem] table-fixed">
+        <table className="links-data-table w-full min-w-[70rem] table-fixed">
           <colgroup>
             <col className="w-12" />
             {LINKS_TABLE_COLUMN_CONFIG.map((column) => (
@@ -348,7 +324,7 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
               />
             ))}
           </colgroup>
-          <thead className="bg-zinc-100/95 dark:bg-zinc-800/90">
+          <thead className="bg-muted/80">
             <tr>
               <th scope="col" className="w-12 px-3 py-3 text-center">
                 <LinkSelectAllCheckbox
@@ -369,8 +345,9 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
                 <tr
                   key={link.id}
                   className={cn(
-                    "transition-colors hover:bg-zinc-50/90 dark:hover:bg-zinc-800/35",
-                    rowSelected && "bg-zinc-100/80 dark:bg-zinc-800/50",
+                    hoverTransitionClass,
+                    hoverRowClass,
+                    rowSelected && "bg-muted/55",
                   )}
                 >
                   <td className="w-12 px-3 py-3.5 text-center align-middle">
@@ -381,10 +358,7 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
                     />
                   </td>
                   <td
-                    className={cn(
-                      tdClass,
-                      "truncate font-bold text-zinc-900 dark:text-zinc-100",
-                    )}
+                    className={cn(tdClass, tdTruncateClass, "font-semibold")}
                     title={displayTitle}
                   >
                     {displayTitle}
@@ -399,16 +373,17 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
                       {link.destinationUrl}
                     </ExternalUrlLink>
                   </td>
-                  <td className={cn(tdClass, "text-center")}>
+                  <td className={cn(tdClass, tdTruncateClass)}>
                     <TagsCell tags={link.tags} />
                   </td>
-                  <td className={cn(tdClass, "text-center")}>
+                  <td className={cn(tdClass, "min-w-0")}>
                     <ExpirationPill expiresAt={link.expiresAt} />
                   </td>
                   <td
                     className={cn(
                       tdClass,
-                      "max-w-none whitespace-nowrap tabular-nums text-zinc-600 dark:text-zinc-400",
+                      tdFitClass,
+                      "text-xs tabular-nums text-muted-foreground",
                     )}
                     title={formatLinkDateTime(link.createdAt)}
                   >
@@ -417,14 +392,17 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
                   <td
                     className={cn(
                       tdClass,
-                      "max-w-none overflow-visible px-3 text-center",
+                      tdFitClass,
+                      "overflow-visible px-2 text-center sm:px-2",
                     )}
                   >
-                    <LinkRowActions
-                      link={link}
-                      shortUrl={shortUrl}
-                      displayTitle={displayTitle}
-                    />
+                    <div className="flex justify-center">
+                      <LinkRowActionsMenu
+                        link={link}
+                        shortUrl={shortUrl}
+                        displayTitle={displayTitle}
+                      />
+                    </div>
                   </td>
                 </tr>
               );
@@ -432,7 +410,7 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
           </tbody>
         </table>
       </div>
-      <p id={hintId} className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+      <p id={hintId} className="mt-2 text-xs text-muted-foreground">
         Arraste a borda entre os títulos das colunas para ajustar a largura. O
         navegador guarda o último ajuste. Textos longos ficam em uma linha com
         reticências — passe o mouse para ver o conteúdo completo.

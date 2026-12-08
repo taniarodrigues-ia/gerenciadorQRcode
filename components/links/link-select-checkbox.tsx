@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
 type LinkSelectCheckboxProps = {
@@ -23,14 +24,12 @@ export function LinkSelectCheckbox({
 
   return (
     <div className={cn("flex items-center", className)}>
-      <input
+      <Checkbox
         id={inputId}
-        type="checkbox"
         checked={checked}
-        onChange={onChange}
-        onClick={(event) => event.stopPropagation()}
-        className="h-4 w-4 shrink-0 rounded border-zinc-300 text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/15 dark:border-zinc-600 dark:bg-zinc-900 dark:focus-visible:ring-zinc-100/20"
+        onCheckedChange={() => onChange()}
         aria-label={label}
+        onClick={(event) => event.stopPropagation()}
       />
       <label
         htmlFor={inputId}
@@ -77,7 +76,7 @@ export function LinkSelectAllCheckbox({
         type="checkbox"
         checked={checked}
         onChange={() => onToggleAll(!checked)}
-        className="h-4 w-4 rounded border-zinc-300 text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/15 dark:border-zinc-600 dark:bg-zinc-900"
+        className="size-4 rounded-[4px] border border-input text-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
         aria-label="Selecionar todos os links desta página"
       />
     </div>

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { LinksPageShell } from "@/components/links/links-page-shell";
 import { listLinksPage } from "@/lib/links/list-links";
 import {
@@ -27,6 +28,11 @@ export default async function LinksPage({
   }>;
 }) {
   const params = await searchParams;
+
+  if (params.criar === "1") {
+    redirect("/links/new");
+  }
+
   const page = parseLinksPageParam(params.page);
   const searchQuery = params.q?.trim() ?? "";
   const decodedAfter = params.after
@@ -75,7 +81,6 @@ export default async function LinksPage({
       }}
       searchQuery={linksPage.searchQuery}
       tagFilterIds={linksPage.tagFilterIds}
-      defaultOpenCreate={params.criar === "1"}
     />
   );
 }

@@ -13,8 +13,16 @@ import {
   type SlugCheckPayload,
 } from "@/lib/slug-check-client";
 import { FieldCallout } from "@/components/ui/field-callout";
-import { RequiredLabelHint } from "@/components/forms/required-label-hint";
+import {
+  FieldRequiredMark,
+  type FieldRequiredStyle,
+} from "@/components/forms/field-required-mark";
 import { requiredFieldMessages } from "@/lib/required-field-messages";
+import {
+  formCompoundInputClass,
+  formCompoundPrefixClass,
+  formCompoundShellClass,
+} from "@/components/forms/form-control-styles";
 import { cn, stripShortLinkPrefixForInput } from "@/lib/utils";
 
 type CustomSlugFieldProps = {
@@ -22,6 +30,8 @@ type CustomSlugFieldProps = {
   error?: string;
   defaultSlug?: string;
   excludeLinkId?: string;
+  requiredStyle?: FieldRequiredStyle;
+  helpStyle?: "full" | "compact";
 };
 
 type AsyncSlugCheck = {
@@ -29,14 +39,13 @@ type AsyncSlugCheck = {
   status: "checking" | "available" | "taken";
 };
 
-const shellClassName =
-  "flex h-11 w-full overflow-hidden rounded-lg border border-zinc-300 bg-white text-sm text-zinc-900 shadow-sm transition-colors focus-within:ring-2 focus-within:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:focus-within:ring-zinc-100/15";
-
 export function CustomSlugField({
   shortLinkPrefix,
   error,
   defaultSlug = "",
   excludeLinkId,
+  requiredStyle = "hint",
+  helpStyle = "full",
 }: CustomSlugFieldProps) {
   const [slug, setSlug] = useState(defaultSlug);
   const [asyncCheck, setAsyncCheck] = useState<AsyncSlugCheck | null>(null);
@@ -228,24 +237,23 @@ export function CustomSlugField({
     setCheckTrigger((current) => current + 1);
   }
 
+  const shellEmphasis =
+    showTaken || showInvalid || Boolean(error)
+      ? "error"
+      : showAvailable
+        ? "success"
+        : "default";
+
   return (
     <div className="space-y-2">
       <Label htmlFor="customSlug">
         Slug personalizado
-        <RequiredLabelHint />
+        <FieldRequiredMark style={requiredStyle} />
       </Label>
 
-      <div
-        className={cn(
-          shellClassName,
-          showTaken &&
-            "border-red-500 focus-within:border-red-500 focus-within:ring-red-200/80 dark:border-red-500",
-          showAvailable &&
-            "border-emerald-400 focus-within:ring-emerald-200/80",
-        )}
-      >
+      <div className={formCompoundShellClass({ emphasis: shellEmphasis })}>
         <span
-          className="flex max-w-[58%] shrink-0 items-center border-r border-zinc-200 bg-zinc-50 px-2.5 font-mono text-xs text-zinc-500 sm:max-w-[65%] sm:px-3 sm:text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+          className={cn(formCompoundPrefixClass, "text-xs sm:text-sm")}
           title={shortLinkPrefix}
         >
           <span className="truncate">{shortLinkPrefix}</span>
@@ -281,7 +289,7 @@ export function CustomSlugField({
           required
           aria-invalid={Boolean(fieldCallout)}
           aria-describedby={describedByParts.join(" ")}
-          className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
+          className={formCompoundInputClass}
         />
       </div>
 
@@ -297,18 +305,26 @@ export function CustomSlugField({
       <p
         id="custom-slug-help"
         className={cn(
-          "text-sm text-zinc-500 dark:text-zinc-400",
+          "text-sm text-muted-foreground",
           fieldCallout && "hidden",
         )}
       >
-        Letras minúsculas, números e hífens. O link curto será{" "}
-        <span className="break-all font-mono text-zinc-600 dark:text-zinc-300">
-          {shortLinkPrefix}
-          <span className="text-zinc-400 dark:text-zinc-500">
-            {slug || "seu-slug"}
-          </span>
-        </span>
-        .
+        {helpStyle === "compact" ? (
+          <>
+            Use apenas letras minúsculas, números e hifens (3 a 64 caracteres).
+          </>
+        ) : (
+          <>
+            Letras minúsculas, números e hífens. O link curto será{" "}
+            <span className="break-all font-mono text-foreground/80">
+              {shortLinkPrefix}
+              <span className="text-muted-foreground">
+                {slug || "seu-slug"}
+              </span>
+            </span>
+            .
+          </>
+        )}
       </p>
 
       <p

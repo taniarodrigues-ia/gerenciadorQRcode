@@ -9,6 +9,10 @@ import {
   type ReactNode,
 } from "react";
 import {
+  applyPaletteToDocument,
+  readPaletteFromDocument,
+} from "@/lib/theme-dom";
+import {
   getDefaultAppearance,
   isColorScheme,
   isTheme,
@@ -50,7 +54,7 @@ function applyAppearance(preferences: AppearancePreferences) {
   root.classList.remove("light", "dark");
   root.classList.add(preferences.mode);
   root.style.colorScheme = preferences.mode;
-  root.dataset.colorScheme = preferences.colorScheme;
+  applyPaletteToDocument(preferences.colorScheme);
 }
 
 function readAppearanceFromDom(): AppearancePreferences {
@@ -61,8 +65,7 @@ function readAppearanceFromDom(): AppearancePreferences {
   const mode = document.documentElement.classList.contains("dark")
     ? "dark"
     : "light";
-  const schemeAttr = document.documentElement.dataset.colorScheme;
-  const colorScheme = isColorScheme(schemeAttr) ? schemeAttr : "neutro";
+  const colorScheme = readPaletteFromDocument();
 
   if (
     cachedClientAppearance.mode === mode &&
@@ -121,7 +124,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const dom = readAppearanceFromDom();
     if (stored.mode !== dom.mode || stored.colorScheme !== dom.colorScheme) {
       persistAppearance(stored);
+      return;
     }
+    // Garante atributo da paleta após hidratação (ex.: troca para Laranja claro).
+    applyAppearance(dom);
   }, []);
 
   const value = useMemo<ThemeContextValue>(

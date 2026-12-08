@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DashboardAnalyticsCharts } from "@/components/dashboard/dashboard-analytics-charts";
 import { PageIntro } from "@/components/layout/page-intro";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/links/link-status";
 import { getShortLinkPrefix } from "@/lib/utils";
 import {
+  dashboardChartCardClassName,
   elevatedAccentCardClassName,
   hoverRowClass,
   hoverTransitionClass,
@@ -40,20 +42,37 @@ type StatCardProps = {
   description: string;
   value: number;
   icon: LucideIcon;
+  href?: string;
+  footnote?: string | null;
+  alertTone?: boolean;
 };
 
-function StatCard({ title, description, value, icon: Icon }: StatCardProps) {
-  return (
+function StatCard({
+  title,
+  description,
+  value,
+  icon: Icon,
+  href,
+  footnote,
+  alertTone,
+}: StatCardProps) {
+  const isAlert = Boolean(alertTone && value > 0);
+
+  const card = (
     <Card
       className={cn(
-        elevatedAccentCardClassName(),
+        dashboardChartCardClassName(),
         "ring-0 [--card-spacing:--spacing(5)]",
+        href &&
+          "h-full transition-[box-shadow,transform] hover:-translate-y-px",
+        isAlert && "dashboard-stat-card-alert ring-destructive/20",
       )}
     >
-      <CardContent className="flex flex-col justify-between gap-3 py-5">
+      <CardContent className="flex h-full flex-col justify-between gap-3 py-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <CardTitle className="text-sm font-semibold leading-tight">
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold leading-tight">
+              <span className="dashboard-stat-card-mark" aria-hidden />
               {title}
             </CardTitle>
             <CardDescription className="mt-1 text-xs leading-snug">
@@ -63,18 +82,55 @@ function StatCard({ title, description, value, icon: Icon }: StatCardProps) {
           <span
             className={cn(
               qrTheme3dClass,
-              "flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-primary ring-1 ring-primary/15",
+              "dashboard-stat-card-icon flex size-9 shrink-0 items-center justify-center rounded-xl ring-1",
+              isAlert &&
+                "bg-destructive/10 text-destructive ring-destructive/25",
             )}
           >
             <Icon className="size-4" />
           </span>
         </div>
-        <p className="text-[1.75rem] font-bold leading-none tabular-nums tracking-tight text-foreground sm:text-[2rem]">
-          {value.toLocaleString("pt-BR")}
-        </p>
+        <div className="space-y-1">
+          <p
+            className={cn(
+              "text-[1.75rem] font-bold leading-none tabular-nums tracking-tight sm:text-[2rem]",
+              isAlert ? "text-destructive" : "text-primary",
+            )}
+          >
+            {value.toLocaleString("pt-BR")}
+          </p>
+          {footnote ? (
+            <p
+              className={cn(
+                "text-xs",
+                isAlert ? "text-destructive/80" : "text-muted-foreground",
+              )}
+            >
+              {footnote}
+            </p>
+          ) : null}
+        </div>
       </CardContent>
     </Card>
   );
+
+  if (!href) {
+    return card;
+  }
+
+  return (
+    <Link
+      href={href}
+      className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {card}
+    </Link>
+  );
+}
+
+function percentOfTotal(value: number, total: number): string | null {
+  if (total <= 0) return null;
+  return `${Math.round((value / total) * 100)}% do total`;
 }
 
 function linkLabel(title: string | null, slug: string) {
@@ -114,26 +170,40 @@ export function DashboardView({ stats }: DashboardViewProps) {
           description="Links encurtados cadastrados"
           value={stats.totalLinks}
           icon={Link2Icon}
+          href="/links"
         />
         <StatCard
           title="Ativos"
           description="Disponíveis para acesso"
           value={stats.activeCount}
           icon={SparklesIcon}
+          href="/links"
+          footnote={percentOfTotal(stats.activeCount, stats.totalLinks)}
         />
         <StatCard
           title="Com expiração"
           description="Links com data limite"
           value={stats.withExpirationCount}
           icon={ClockIcon}
+          href="/links"
+          footnote={percentOfTotal(stats.withExpirationCount, stats.totalLinks)}
         />
         <StatCard
           title="Expirados"
           description="QR codes inativos"
           value={stats.expiredCount}
           icon={AlertTriangleIcon}
+          href="/links"
+          footnote={percentOfTotal(stats.expiredCount, stats.totalLinks)}
+          alertTone
         />
       </div>
+
+      <DashboardAnalyticsCharts
+        linksCreatedDaily={stats.linksCreatedDaily}
+        linkStatusSlices={stats.linkStatusSlices}
+        topTags={stats.topTags}
+      />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17.5rem,20rem)] lg:gap-5">
         <Card

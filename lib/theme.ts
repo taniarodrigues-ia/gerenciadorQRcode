@@ -7,8 +7,9 @@ export const APPEARANCE_STORAGE_VERSION = 1 as const;
 
 export type Theme = "light" | "dark";
 
-/** Paleta Neutro = visual atual; Lima = acento verde-limão (referência shadcn). */
-export type ColorScheme = "neutro" | "lima";
+/** Neutro = padrão; demais paletas alinhadas ao customizer shadcn. */
+export type ColorScheme =
+  "neutro" | "lima" | "ciano" | "esmeralda" | "laranja-claro";
 
 export type AppearancePreferences = {
   version: typeof APPEARANCE_STORAGE_VERSION;
@@ -23,7 +24,13 @@ export function isTheme(value: string | null | undefined): value is Theme {
 export function isColorScheme(
   value: string | null | undefined,
 ): value is ColorScheme {
-  return value === "neutro" || value === "lima";
+  return (
+    value === "neutro" ||
+    value === "lima" ||
+    value === "ciano" ||
+    value === "esmeralda" ||
+    value === "laranja-claro"
+  );
 }
 
 export function getDefaultAppearance(): AppearancePreferences {
@@ -110,4 +117,20 @@ export function serializeAppearance(
 export const COLOR_SCHEME_LABELS: Record<ColorScheme, string> = {
   neutro: "Neutro",
   lima: "Lima",
+  ciano: "Ciano",
+  esmeralda: "Esmeralda",
+  "laranja-claro": "Laranja claro",
 };
+
+export const COLOR_SCHEMES = [
+  "neutro",
+  "lima",
+  "ciano",
+  "esmeralda",
+  "laranja-claro",
+] as const satisfies readonly ColorScheme[];
+
+/** Valores válidos para o script inline de tema (evita drift com novas paletas). */
+export const COLOR_SCHEME_ALLOWED_IN_SCRIPT = Object.fromEntries(
+  COLOR_SCHEMES.map((scheme) => [scheme, 1]),
+) as Record<ColorScheme, 1>;

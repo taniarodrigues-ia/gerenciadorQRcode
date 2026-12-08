@@ -13,7 +13,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/lib/toast";
-import { COLOR_SCHEME_LABELS, type ColorScheme } from "@/lib/theme";
+import {
+  COLOR_SCHEME_LABELS,
+  COLOR_SCHEMES,
+  type ColorScheme,
+} from "@/lib/theme";
+import { COLOR_SCHEME_SWATCH_CLASS } from "@/lib/theme-scheme-swatch";
 import { cn } from "@/lib/utils";
 import { CheckIcon, PaletteIcon } from "lucide-react";
 
@@ -24,12 +29,11 @@ type ThemeToggleProps = {
 };
 
 function SchemeSwatch({ scheme }: { scheme: ColorScheme }) {
-  const isLima = scheme === "lima";
   return (
     <span
       className={cn(
         "size-2.5 shrink-0 rounded-full ring-1 ring-border",
-        isLima ? "bg-[oklch(0.768_0.233_130.85)]" : "bg-foreground",
+        COLOR_SCHEME_SWATCH_CLASS[scheme],
       )}
       aria-hidden
     />
@@ -97,34 +101,23 @@ export function ThemeToggle({
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel>Paleta</DropdownMenuLabel>
-          <DropdownMenuItem
-            onClick={() => {
-              setColorScheme("neutro");
-              toast.info("Paleta Neutro (padrão) ativada.");
-            }}
-          >
-            <span className="flex items-center gap-2">
-              <SchemeSwatch scheme="neutro" />
-              {COLOR_SCHEME_LABELS.neutro}
-            </span>
-            {colorScheme === "neutro" ? (
-              <CheckIcon className="ml-auto size-4 text-primary" />
-            ) : null}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              setColorScheme("lima");
-              toast.info("Paleta Lima ativada.");
-            }}
-          >
-            <span className="flex items-center gap-2">
-              <SchemeSwatch scheme="lima" />
-              {COLOR_SCHEME_LABELS.lima}
-            </span>
-            {colorScheme === "lima" ? (
-              <CheckIcon className="ml-auto size-4 text-primary" />
-            ) : null}
-          </DropdownMenuItem>
+          {COLOR_SCHEMES.map((scheme) => (
+            <DropdownMenuItem
+              key={scheme}
+              onClick={() => {
+                setColorScheme(scheme);
+                toast.info(`Paleta ${COLOR_SCHEME_LABELS[scheme]} ativada.`);
+              }}
+            >
+              <span className="flex items-center gap-2">
+                <SchemeSwatch scheme={scheme} />
+                {COLOR_SCHEME_LABELS[scheme]}
+              </span>
+              {colorScheme === scheme ? (
+                <CheckIcon className="ml-auto size-4 text-primary" />
+              ) : null}
+            </DropdownMenuItem>
+          ))}
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

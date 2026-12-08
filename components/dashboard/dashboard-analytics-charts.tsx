@@ -1,0 +1,412 @@
+"use client";
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+import { useTheme } from "@/components/theme/theme-provider";
+import { DASHBOARD_CREATED_CHART_DAYS } from "@/lib/dashboard/dashboard-chart-constants";
+import type {
+  LinkStatusSlice,
+  LinksCreatedDailyPoint,
+  TopTagSlice,
+} from "@/lib/dashboard/chart-types";
+import { dashboardChartCardClassName } from "@/lib/hover-surfaces";
+import { cn } from "@/lib/utils";
+import { useChartThemeKey } from "@/hooks/use-chart-theme-key";
+import { useId, useMemo, type ReactNode } from "react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Label,
+  Pie,
+  PieChart,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+const createdChartConfig = {
+  count: {
+    label: "Links criados",
+    color: "var(--chart-2)",
+  },
+} satisfies ChartConfig;
+
+const statusChartConfig = {
+  sem_expiracao: {
+    label: "Sem expiração",
+    color: "var(--chart-1)",
+  },
+  ativo: {
+    label: "Expiração futura",
+    color: "var(--chart-2)",
+  },
+  expirado: {
+    label: "Expirados",
+    color: "var(--chart-5)",
+  },
+} satisfies ChartConfig;
+
+const tagsChartConfig = {
+  count: {
+    label: "Links",
+    color: "var(--chart-3)",
+  },
+} satisfies ChartConfig;
+
+type DashboardAnalyticsChartsProps = {
+  linksCreatedDaily: LinksCreatedDailyPoint[];
+  linkStatusSlices: LinkStatusSlice[];
+  topTags: TopTagSlice[];
+};
+
+function ChartCardTitle({ children }: { children: ReactNode }) {
+  return (
+    <CardTitle className="flex items-center gap-2.5 text-base font-semibold">
+      <span className="dashboard-chart-card-mark" aria-hidden />
+      {children}
+    </CardTitle>
+  );
+}
+
+function ChartEmptyState({ message }: { message: string }) {
+  return (
+    <p className="flex h-[220px] items-center justify-center text-center text-sm text-muted-foreground">
+      {message}
+    </p>
+  );
+}
+
+function DonutCenterLabel({
+  viewBox,
+  total,
+}: {
+  viewBox?: unknown;
+  total: number;
+}) {
+  if (!viewBox || typeof viewBox !== "object") return null;
+  const box = viewBox as { cx?: number; cy?: number };
+  const cx = box.cx;
+  const cy = box.cy;
+  if (cx == null || cy == null) return null;
+
+  return (
+    <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle">
+      <tspan
+        x={cx}
+        dy="-0.2em"
+        fill="var(--foreground)"
+        fontSize={22}
+        fontWeight={700}
+      >
+        {total.toLocaleString("pt-BR")}
+      </tspan>
+      <tspan
+        x={cx}
+        dy="1.45em"
+        fill="var(--muted-foreground)"
+        fontSize={11}
+        fontWeight={500}
+      >
+        total
+      </tspan>
+    </text>
+  );
+}
+
+export function DashboardAnalyticsCharts({
+  linksCreatedDaily,
+  linkStatusSlices,
+  topTags,
+}: DashboardAnalyticsChartsProps) {
+  const chartThemeKey = useChartThemeKey();
+  const { colorScheme } = useTheme();
+  const areaGradientId = useId().replace(/:/g, "");
+
+  const tagsChartData = topTags.map((tag) => ({
+    tag: tag.tagName,
+    count: tag.count,
+  }));
+
+  const statusTotal = linkStatusSlices.reduce(
+    (sum, slice) => sum + slice.value,
+    0,
+  );
+  const periodTotal = useMemo(
+    () => linksCreatedDaily.reduce((sum, point) => sum + point.count, 0),
+    [linksCreatedDaily],
+  );
+
+  const statusFills = useMemo(
+    () =>
+      ({
+        sem_expiracao: "var(--chart-1)",
+        ativo: colorScheme === "neutro" ? "var(--chart-2)" : "var(--chart-4)",
+        expirado: "var(--chart-5)",
+      }) satisfies Record<LinkStatusSlice["status"], string>,
+    [colorScheme],
+  );
+
+  const areaStroke = "var(--chart-2)";
+  const areaFillTop = "var(--chart-1)";
+
+  return (
+    <>
+      <div
+        className="mb-6 grid gap-4 lg:grid-cols-2 lg:gap-5"
+        key={chartThemeKey}
+      >
+        <Card
+          className={cn(
+            dashboardChartCardClassName(),
+            "ring-0 [--card-spacing:--spacing(5)]",
+          )}
+        >
+          <CardHeader className="space-y-1 pb-2">
+            <ChartCardTitle>Cadastros recentes</ChartCardTitle>
+            <CardDescription className="text-xs leading-relaxed">
+              Novos links nos últimos {DASHBOARD_CREATED_CHART_DAYS} dias ·{" "}
+              <span className="font-medium text-primary">
+                {periodTotal.toLocaleString("pt-BR")}
+              </span>{" "}
+              no período
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0 pb-4">
+            {linksCreatedDaily.length === 0 ? (
+              <ChartEmptyState message="Sem dados de cadastro no período." />
+            ) : (
+              <ChartContainer
+                key={`created-${chartThemeKey}`}
+                config={createdChartConfig}
+                className="aspect-auto h-[min(240px,42vw)] w-full max-h-[260px]"
+              >
+                <AreaChart
+                  accessibilityLayer
+                  data={linksCreatedDaily}
+                  margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient
+                      id={areaGradientId}
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor={areaFillTop}
+                        stopOpacity={0.45}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor={areaFillTop}
+                        stopOpacity={0.03}
+                      />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    vertical={false}
+                    strokeDasharray="4 4"
+                    stroke="var(--dashboard-chart-grid-stroke, var(--border))"
+                  />
+                  <XAxis
+                    dataKey="label"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    minTickGap={20}
+                    interval="preserveStartEnd"
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    width={36}
+                    tickMargin={4}
+                    allowDecimals={false}
+                    tick={{ fontSize: 11 }}
+                  />
+                  <ChartTooltip
+                    content={
+                      <ChartTooltipContent
+                        labelFormatter={(_, payload) => {
+                          const point = payload?.[0]?.payload as
+                            LinksCreatedDailyPoint | undefined;
+                          return point?.day
+                            ? new Date(
+                                `${point.day}T12:00:00Z`,
+                              ).toLocaleDateString("pt-BR", {
+                                weekday: "short",
+                                day: "2-digit",
+                                month: "short",
+                              })
+                            : "";
+                        }}
+                      />
+                    }
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="count"
+                    stroke={areaStroke}
+                    strokeWidth={2}
+                    fill={`url(#${areaGradientId})`}
+                    dot={false}
+                    activeDot={{ r: 4, fill: areaStroke, strokeWidth: 0 }}
+                  />
+                </AreaChart>
+              </ChartContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card
+          className={cn(
+            dashboardChartCardClassName(),
+            "ring-0 [--card-spacing:--spacing(5)]",
+          )}
+        >
+          <CardHeader className="space-y-1 pb-2">
+            <ChartCardTitle>Status dos links</ChartCardTitle>
+            <CardDescription className="text-xs">
+              Distribuição por expiração e validade
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0 pb-4">
+            {linkStatusSlices.length === 0 ? (
+              <ChartEmptyState message="Nenhum link cadastrado." />
+            ) : (
+              <ChartContainer
+                key={`status-${chartThemeKey}`}
+                config={statusChartConfig}
+                className="mx-auto aspect-square h-[min(220px,70vw)] max-h-[240px] w-full"
+              >
+                <PieChart>
+                  <ChartTooltip
+                    content={<ChartTooltipContent hideLabel nameKey="status" />}
+                  />
+                  <Pie
+                    data={linkStatusSlices}
+                    dataKey="value"
+                    nameKey="status"
+                    innerRadius="58%"
+                    outerRadius="82%"
+                    paddingAngle={3}
+                    stroke="var(--dashboard-chart-card-bg, var(--card))"
+                    strokeWidth={3}
+                  >
+                    {linkStatusSlices.map((slice) => (
+                      <Cell
+                        key={slice.status}
+                        fill={statusFills[slice.status]}
+                      />
+                    ))}
+                    <Label
+                      content={(props) => (
+                        <DonutCenterLabel
+                          viewBox={props.viewBox}
+                          total={statusTotal}
+                        />
+                      )}
+                    />
+                  </Pie>
+                </PieChart>
+              </ChartContainer>
+            )}
+            {linkStatusSlices.length > 0 ? (
+              <ul className="mt-3 space-y-2 text-xs">
+                {linkStatusSlices.map((slice) => (
+                  <li
+                    key={slice.status}
+                    className="dashboard-chart-legend-row flex items-center justify-between gap-2 border-b pb-2 last:border-0 last:pb-0"
+                  >
+                    <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                      <span
+                        className="size-2.5 shrink-0 rounded-full"
+                        style={{
+                          backgroundColor: statusFills[slice.status],
+                        }}
+                      />
+                      <span className="truncate">{slice.label}</span>
+                    </span>
+                    <span className="shrink-0 tabular-nums font-semibold text-foreground">
+                      {slice.value.toLocaleString("pt-BR")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card
+        className={cn(
+          dashboardChartCardClassName(),
+          "mb-6 ring-0 [--card-spacing:--spacing(5)]",
+        )}
+      >
+        <CardHeader className="space-y-1 pb-2">
+          <ChartCardTitle>Tags mais usadas</ChartCardTitle>
+          <CardDescription className="text-xs">
+            Quantidade de links por tag (top 8).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-0 pb-4">
+          {tagsChartData.length === 0 ? (
+            <ChartEmptyState message="Nenhuma tag associada a links." />
+          ) : (
+            <ChartContainer
+              key={`tags-${chartThemeKey}`}
+              config={tagsChartConfig}
+              className="aspect-auto h-[min(280px,50vw)] w-full max-h-[320px]"
+            >
+              <BarChart
+                accessibilityLayer
+                layout="vertical"
+                data={tagsChartData}
+                margin={{ top: 4, right: 12, left: 4, bottom: 4 }}
+              >
+                <CartesianGrid
+                  horizontal={false}
+                  strokeDasharray="4 4"
+                  stroke="var(--dashboard-chart-grid-stroke, var(--border))"
+                />
+                <YAxis
+                  type="category"
+                  dataKey="tag"
+                  width={96}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 11 }}
+                />
+                <XAxis type="number" hide />
+                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+                <Bar
+                  dataKey="count"
+                  fill="var(--chart-3)"
+                  radius={[0, 6, 6, 0]}
+                  maxBarSize={20}
+                />
+              </BarChart>
+            </ChartContainer>
+          )}
+        </CardContent>
+      </Card>
+    </>
+  );
+}

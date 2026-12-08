@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { CustomSlugField } from "@/components/forms/custom-slug-field";
 import { DestinationUrlField } from "@/components/forms/destination-url-field";
 import { LinkExpirationFields } from "@/components/forms/link-expiration-fields";
-import { RequiredLabelHint } from "@/components/forms/required-label-hint";
+import { FieldRequiredMark } from "@/components/forms/field-required-mark";
 import {
   TagMultiSelect,
   type TagOption,
@@ -21,6 +21,8 @@ import {
 import { LinkQrCode } from "@/components/links/link-qr-code";
 import { FieldCallout } from "@/components/ui/field-callout";
 import { requiredFieldMessages } from "@/lib/required-field-messages";
+import { formSimpleInputClass } from "@/components/forms/form-control-styles";
+import { hoverSurfaceClass, hoverTransitionClass } from "@/lib/hover-surfaces";
 import { cn } from "@/lib/utils";
 
 const initialCreateState: CreateLinkState = { status: "idle" };
@@ -147,8 +149,19 @@ export function CreateLinkForm({
     ? `edit-${initial?.linkId ?? "unknown"}`
     : `create-${formResetKey}`;
 
+  const requiredStyle =
+    variant === "dialog" || variant === "page" ? "asterisk" : "hint";
+  const fieldHelpStyle =
+    variant === "dialog" || variant === "page" ? "compact" : "full";
+
   return (
     <div className={variant === "dialog" ? "space-y-5" : "space-y-8"}>
+      {variant === "dialog" || variant === "page" ? (
+        <p className="text-sm text-muted-foreground">
+          Campos com <span className="text-destructive">*</span> são
+          obrigatórios.
+        </p>
+      ) : null}
       <form
         key={formInstanceKey}
         action={formAction}
@@ -165,12 +178,12 @@ export function CreateLinkForm({
         <div className="space-y-2">
           <Label htmlFor="title">
             Título
-            <RequiredLabelHint />
+            <FieldRequiredMark style={requiredStyle} />
           </Label>
           <Input
             id="title"
             name="title"
-            placeholder="Primeiro link"
+            placeholder="Campanha Black Friday"
             defaultValue={initial?.title}
             autoComplete="off"
             maxLength={120}
@@ -184,7 +197,9 @@ export function CreateLinkForm({
               setTitleHint(null);
             }}
             className={cn(
-              titleCallout && "border-red-400 focus-visible:ring-red-200",
+              formSimpleInputClass,
+              titleCallout &&
+                "border-destructive focus-visible:ring-destructive/20",
             )}
             aria-invalid={Boolean(titleCallout)}
             aria-describedby={titleCallout ? "title-callout" : undefined}
@@ -201,6 +216,8 @@ export function CreateLinkForm({
         <DestinationUrlField
           key={`dest-${formInstanceKey}`}
           defaultHost={initial?.destinationHost}
+          requiredStyle={requiredStyle}
+          helpStyle={fieldHelpStyle}
           error={
             state.status === "error"
               ? state.fieldErrors?.destinationUrl?.[0]
@@ -213,6 +230,8 @@ export function CreateLinkForm({
           shortLinkPrefix={shortLinkPrefix}
           defaultSlug={initial?.slug}
           excludeLinkId={initial?.linkId}
+          requiredStyle={requiredStyle}
+          helpStyle={fieldHelpStyle}
           error={
             state.status === "error"
               ? state.fieldErrors?.customSlug?.[0]
@@ -242,12 +261,15 @@ export function CreateLinkForm({
         />
 
         {state.status === "error" && !hasFieldErrors ? (
-          <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
-            {state.message}
-          </p>
+          <FieldCallout message={state.message} variant="error" />
         ) : null}
 
-        <Button type="submit" disabled={isPending} className="w-full">
+        <Button
+          type="submit"
+          disabled={isPending}
+          size="lg"
+          className="h-10 w-full"
+        >
           {isPending
             ? "Salvando…"
             : isEdit
@@ -259,17 +281,22 @@ export function CreateLinkForm({
       {showSuccessSummary ? (
         <section
           aria-live="polite"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-100"
+          className={cn(
+            "rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-950 sm:p-5 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-100",
+            hoverTransitionClass,
+            hoverSurfaceClass,
+          )}
         >
           <h2 className="text-base font-semibold">Link criado</h2>
           <p className="mt-1 text-sm text-emerald-900/80 dark:text-emerald-100/80">
             Escaneie o QR Code ou copie o link curto abaixo.
           </p>
           {state.status === "success" ? (
-            <div className="mt-4 flex justify-center">
+            <div className="mt-4 flex w-full min-w-0 justify-center px-0.5">
               <LinkQrCode
                 shortUrl={state.data.shortUrl}
-                caption="Teste com qrcode.react — o QR aponta para o link curto."
+                className="max-w-[min(100%,18rem)]"
+                caption="O QR aponta para o link curto."
               />
             </div>
           ) : null}
@@ -277,7 +304,7 @@ export function CreateLinkForm({
             <p className="text-xs font-medium uppercase tracking-wide text-emerald-900/70 dark:text-emerald-200/80">
               Link curto
             </p>
-            <code className="block overflow-x-auto rounded-lg bg-white/70 px-3 py-2 font-mono text-sm text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-50">
+            <code className="block min-w-0 break-all rounded-lg bg-white/70 px-3 py-2 font-mono text-xs leading-relaxed text-emerald-950 sm:text-sm dark:bg-emerald-950/40 dark:text-emerald-50">
               {state.status === "success" ? state.data.shortUrl : ""}
             </code>
           </div>

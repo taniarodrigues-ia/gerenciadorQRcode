@@ -4,9 +4,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
-  useId,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -15,8 +12,21 @@ import { CreateLinkForm } from "@/components/forms/create-link-form";
 import type { TagOption } from "@/components/forms/tag-multi-select";
 import { linkToFormInitial } from "@/lib/links/link-form-initial";
 import type { LinkListItem } from "@/lib/links/list-links";
-import { linkCardTileActionBase } from "@/components/links/link-qr-dialog";
+import {
+  linkCardTileClassName,
+  linkTableActionClassName,
+} from "@/components/links/link-action-ui";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { EditLinkQrPanel } from "@/components/links/edit-link-qr-panel";
 import { cn } from "@/lib/utils";
+import { PencilIcon } from "lucide-react";
 
 type DialogMode = { kind: "create" } | { kind: "edit"; link: LinkListItem };
 
@@ -38,30 +48,6 @@ export function useCreateLinkDialog() {
   return value;
 }
 
-const primaryButtonClass =
-  "inline-flex h-10 items-center justify-center rounded-lg bg-zinc-900 px-5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-white dark:focus-visible:ring-zinc-100/15";
-
-const secondaryButtonClass =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-2.5 text-sm font-medium text-zinc-800 shadow-sm transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 dark:focus-visible:ring-zinc-100/15";
-
-function PencilIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-      className={className}
-    >
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-    </svg>
-  );
-}
-
 type CreateLinkDialogProviderProps = {
   children: ReactNode;
   tags: TagOption[];
@@ -80,9 +66,6 @@ export function CreateLinkDialogProvider({
     defaultOpen ? { kind: "create" } : null,
   );
   const [createFormKey, setCreateFormKey] = useState(0);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const titleId = useId();
-  const descriptionId = useId();
 
   const open = dialog !== null;
   const isEdit = dialog?.kind === "edit";
@@ -106,27 +89,6 @@ export function CreateLinkDialogProvider({
     router.refresh();
   }, [closeDialog, router]);
 
-  useEffect(() => {
-    if (!open) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        closeDialog();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    panelRef.current?.focus();
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, closeDialog]);
-
   const formKey =
     dialog?.kind === "edit" ? dialog.link.id : `create-${createFormKey}`;
 
@@ -137,66 +99,53 @@ export function CreateLinkDialogProvider({
     <CreateLinkDialogContext.Provider value={{ openCreateLink, openEditLink }}>
       {children}
 
-      {open && dialog ? (
-        <div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto p-4 sm:items-center sm:p-6">
-          <button
-            type="button"
-            aria-label="Fechar formulário de link"
-            className="fixed inset-0 bg-zinc-900/45 backdrop-blur-[1px] dark:bg-black/60"
-            onClick={closeDialog}
-          />
-          <div
-            ref={panelRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            aria-describedby={descriptionId}
-            tabIndex={-1}
-            className="relative z-10 my-4 w-full max-w-lg rounded-2xl border border-zinc-200 bg-white shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900"
-          >
-            <header className="flex items-start justify-between gap-4 border-b border-zinc-100 px-6 py-5 dark:border-zinc-800">
-              <div className="min-w-0 pr-2">
-                <h2
-                  id={titleId}
-                  className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50"
-                >
+      <Dialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) closeDialog();
+        }}
+      >
+        <DialogContent
+          className={cn(
+            "flex max-h-[min(92dvh,48rem)] max-w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[calc(100%-2rem)]",
+            isEdit ? "sm:max-w-2xl" : "sm:max-w-lg",
+          )}
+        >
+          {dialog ? (
+            <>
+              <DialogHeader className="shrink-0 space-y-1.5 border-b border-border px-4 pt-5 pr-12 pb-4 text-left sm:px-6 sm:pt-6 sm:pr-14">
+                <DialogTitle className="text-xl font-semibold">
                   {isEdit ? "Editar link" : "Novo link para QR Code"}
-                </h2>
-                <p
-                  id={descriptionId}
-                  className="mt-1.5 text-sm leading-6 text-zinc-600 dark:text-zinc-400"
-                >
+                </DialogTitle>
+                <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
                   {isEdit
-                    ? "Atualize título, destino, slug, tags ou expiração. O mesmo QR Code continua válido se o slug não mudar."
-                    : "Cadastre o destino. Após salvar, use a página Novo link ou Editar para ver o QR Code."}
-                </p>
+                    ? "Atualize título, destino, slug, tags ou expiração deste link."
+                    : "Cadastre o destino. Após salvar, use Ver QR na listagem para imprimir o código."}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5">
+                {isEdit && dialog.kind === "edit" ? (
+                  <div className="mb-5">
+                    <EditLinkQrPanel
+                      shortUrl={`${shortLinkPrefix}${dialog.link.slug}`}
+                      slug={dialog.link.slug}
+                    />
+                  </div>
+                ) : null}
+                <CreateLinkForm
+                  key={formKey}
+                  tags={tags}
+                  shortLinkPrefix={shortLinkPrefix}
+                  variant="dialog"
+                  mode={isEdit ? "edit" : "create"}
+                  initial={initial}
+                  onCreatedSuccess={handleFormSuccess}
+                />
               </div>
-              <button
-                type="button"
-                onClick={closeDialog}
-                className="shrink-0 rounded-lg p-2 text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 dark:focus-visible:ring-zinc-100/15"
-                aria-label="Fechar"
-              >
-                <span aria-hidden className="text-lg leading-none">
-                  ×
-                </span>
-              </button>
-            </header>
-
-            <div className="max-h-[min(70vh,720px)] overflow-y-auto px-6 py-5">
-              <CreateLinkForm
-                key={formKey}
-                tags={tags}
-                shortLinkPrefix={shortLinkPrefix}
-                variant="dialog"
-                mode={isEdit ? "edit" : "create"}
-                initial={initial}
-                onCreatedSuccess={handleFormSuccess}
-              />
-            </div>
-          </div>
-        </div>
-      ) : null}
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </CreateLinkDialogContext.Provider>
   );
 }
@@ -213,13 +162,14 @@ export function CreateLinkButton({
   const { openCreateLink } = useCreateLinkDialog();
 
   return (
-    <button
+    <Button
       type="button"
+      size="lg"
+      className={cn("h-10 px-5", className)}
       onClick={openCreateLink}
-      className={cn(primaryButtonClass, className)}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -239,19 +189,21 @@ export function EditLinkButton({
   const { openEditLink } = useCreateLinkDialog();
 
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="sm"
       onClick={() => openEditLink(link)}
       className={cn(
-        tile ? linkCardTileActionBase : secondaryButtonClass,
+        tile ? linkCardTileClassName() : linkTableActionClassName(),
         compact && "w-9 shrink-0 px-0",
         className,
       )}
       aria-label={compact ? "Editar link" : undefined}
       title={compact ? "Editar link" : undefined}
     >
-      <PencilIcon className="h-4 w-4 shrink-0 text-zinc-700 dark:text-zinc-200" />
+      <PencilIcon className="h-4 w-4 shrink-0" />
       {compact ? <span className="sr-only">Editar</span> : "Editar"}
-    </button>
+    </Button>
   );
 }

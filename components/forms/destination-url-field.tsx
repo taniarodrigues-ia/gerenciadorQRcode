@@ -3,7 +3,15 @@
 import { useMemo, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { FieldCallout } from "@/components/ui/field-callout";
-import { RequiredLabelHint } from "@/components/forms/required-label-hint";
+import {
+  FieldRequiredMark,
+  type FieldRequiredStyle,
+} from "@/components/forms/field-required-mark";
+import {
+  formCompoundInputClass,
+  formCompoundPrefixClass,
+  formCompoundShellClass,
+} from "@/components/forms/form-control-styles";
 import { requiredFieldMessages } from "@/lib/required-field-messages";
 import { stripDestinationUrlForInput } from "@/lib/validations/link";
 import { cn } from "@/lib/utils";
@@ -11,14 +19,15 @@ import { cn } from "@/lib/utils";
 type DestinationUrlFieldProps = {
   error?: string;
   defaultHost?: string;
+  requiredStyle?: FieldRequiredStyle;
+  helpStyle?: "full" | "compact";
 };
-
-const shellClassName =
-  "flex h-11 w-full overflow-hidden rounded-lg border border-zinc-300 bg-white text-sm text-zinc-900 shadow-sm transition-colors focus-within:ring-2 focus-within:ring-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-950 dark:focus-within:ring-zinc-100/15";
 
 export function DestinationUrlField({
   error,
   defaultHost = "",
+  requiredStyle = "hint",
+  helpStyle = "full",
 }: DestinationUrlFieldProps) {
   const [host, setHost] = useState(defaultHost);
   const [localHint, setLocalHint] = useState<string | null>(null);
@@ -30,11 +39,9 @@ export function DestinationUrlField({
 
   const shellClass = useMemo(
     () =>
-      cn(
-        shellClassName,
-        calloutMessage &&
-          "border-red-500 focus-within:border-red-500 focus-within:ring-red-200/80",
-      ),
+      formCompoundShellClass({
+        emphasis: calloutMessage ? "error" : "default",
+      }),
     [calloutMessage],
   );
 
@@ -42,16 +49,13 @@ export function DestinationUrlField({
     <div className="space-y-2">
       <Label htmlFor="destinationUrl">
         URL de destino
-        <RequiredLabelHint />
+        <FieldRequiredMark style={requiredStyle} />
       </Label>
 
       <input type="hidden" name="destinationUrl" value={host} />
 
       <div className={shellClass}>
-        <span
-          className="flex shrink-0 items-center border-r border-zinc-200 bg-zinc-50 px-3 font-mono text-sm font-medium text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
-          aria-hidden
-        >
+        <span className={cn(formCompoundPrefixClass, "max-w-none")} aria-hidden>
           https://
         </span>
         <input
@@ -79,7 +83,7 @@ export function DestinationUrlField({
           required
           aria-invalid={Boolean(calloutMessage)}
           aria-describedby={describedBy}
-          className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
+          className={formCompoundInputClass}
         />
       </div>
 
@@ -91,29 +95,31 @@ export function DestinationUrlField({
         />
       ) : null}
 
-      <p
-        id="destination-url-help"
-        className="text-sm text-zinc-500 dark:text-zinc-400"
-      >
-        O prefixo{" "}
-        <span className="font-mono text-zinc-600 dark:text-zinc-300">
-          https://
-        </span>{" "}
-        é adicionado automaticamente. Digite host e caminho, por exemplo{" "}
-        <span className="font-mono text-zinc-600 dark:text-zinc-300">
-          app-tech-virid.vercel.app
-        </span>{" "}
-        ou{" "}
-        <span className="font-mono text-zinc-600 dark:text-zinc-300">
-          www.seusite.com.br/pagina
-        </span>
-        . Em URLs{" "}
-        <span className="font-mono text-zinc-600 dark:text-zinc-300">
-          *.vercel.app
-        </span>
-        , não use{" "}
-        <span className="font-mono text-zinc-600 dark:text-zinc-300">www.</span>{" "}
-        no início — o certificado HTTPS da Vercel não cobre esse formato.
+      <p id="destination-url-help" className="text-sm text-muted-foreground">
+        {helpStyle === "compact" ? (
+          <>
+            Digite apenas o endereço; o prefixo{" "}
+            <span className="font-mono text-foreground/80">https://</span> já
+            está incluído.
+          </>
+        ) : (
+          <>
+            O prefixo{" "}
+            <span className="font-mono text-foreground/80">https://</span> é
+            adicionado automaticamente. Digite host e caminho, por exemplo{" "}
+            <span className="font-mono text-foreground/80">
+              app-tech-virid.vercel.app
+            </span>{" "}
+            ou{" "}
+            <span className="font-mono text-foreground/80">
+              www.seusite.com.br/pagina
+            </span>
+            . Em URLs{" "}
+            <span className="font-mono text-foreground/80">*.vercel.app</span>,
+            não use <span className="font-mono text-foreground/80">www.</span>{" "}
+            no início — o certificado HTTPS da Vercel não cobre esse formato.
+          </>
+        )}
       </p>
     </div>
   );

@@ -1,0 +1,267 @@
+import Link from "next/link";
+import { PageIntro } from "@/components/layout/page-intro";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { DashboardStats } from "@/lib/dashboard/get-dashboard-stats";
+import {
+  formatLinkDateTime,
+  getLinkExpirationStatus,
+} from "@/lib/links/link-status";
+import { getShortLinkPrefix } from "@/lib/utils";
+import {
+  elevatedAccentCardClassName,
+  hoverRowClass,
+  hoverTransitionClass,
+  qrTheme3dClass,
+} from "@/lib/hover-surfaces";
+import { cn } from "@/lib/utils";
+import {
+  AlertTriangleIcon,
+  ClockIcon,
+  Link2Icon,
+  PlusIcon,
+  SparklesIcon,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+type DashboardViewProps = {
+  stats: DashboardStats;
+};
+
+type StatCardProps = {
+  title: string;
+  description: string;
+  value: number;
+  icon: LucideIcon;
+};
+
+function StatCard({ title, description, value, icon: Icon }: StatCardProps) {
+  return (
+    <Card
+      className={cn(
+        elevatedAccentCardClassName(),
+        "ring-0 [--card-spacing:--spacing(5)]",
+      )}
+    >
+      <CardContent className="flex flex-col justify-between gap-3 py-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <CardTitle className="text-sm font-semibold leading-tight">
+              {title}
+            </CardTitle>
+            <CardDescription className="mt-1 text-xs leading-snug">
+              {description}
+            </CardDescription>
+          </div>
+          <span
+            className={cn(
+              qrTheme3dClass,
+              "flex size-9 shrink-0 items-center justify-center rounded-xl bg-card text-primary ring-1 ring-primary/15",
+            )}
+          >
+            <Icon className="size-4" />
+          </span>
+        </div>
+        <p className="text-[1.75rem] font-bold leading-none tabular-nums tracking-tight text-foreground sm:text-[2rem]">
+          {value.toLocaleString("pt-BR")}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function linkLabel(title: string | null, slug: string) {
+  return title?.trim() || slug;
+}
+
+function expirationBadgeText(expiresAt: string | null): string | null {
+  const status = getLinkExpirationStatus(expiresAt);
+  if (status === "none") return null;
+  if (status === "expired") return "Expirado";
+  return `Expira em ${formatLinkDateTime(expiresAt!)}`;
+}
+
+export function DashboardView({ stats }: DashboardViewProps) {
+  const shortPrefix = getShortLinkPrefix();
+
+  return (
+    <div className="mx-auto flex w-full min-w-0 max-w-[88rem] flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8">
+      <PageIntro
+        title="Dashboard"
+        description="Visão geral dos seus links encurtados, QR Codes e expirações."
+        actions={
+          <Button
+            size="lg"
+            nativeButton={false}
+            render={<Link href="/links/new" />}
+          >
+            <PlusIcon className="size-4" />
+            Novo link
+          </Button>
+        }
+      />
+
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+        <StatCard
+          title="Total de links"
+          description="Links encurtados cadastrados"
+          value={stats.totalLinks}
+          icon={Link2Icon}
+        />
+        <StatCard
+          title="Ativos"
+          description="Disponíveis para acesso"
+          value={stats.activeCount}
+          icon={SparklesIcon}
+        />
+        <StatCard
+          title="Com expiração"
+          description="Links com data limite"
+          value={stats.withExpirationCount}
+          icon={ClockIcon}
+        />
+        <StatCard
+          title="Expirados"
+          description="QR codes inativos"
+          value={stats.expiredCount}
+          icon={AlertTriangleIcon}
+        />
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17.5rem,20rem)] lg:gap-5">
+        <Card
+          className={cn(
+            elevatedAccentCardClassName(),
+            "ring-0 [--card-spacing:--spacing(6)]",
+          )}
+        >
+          <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0 pb-4">
+            <div className="space-y-1">
+              <CardTitle className="text-base font-semibold">
+                Links recentes
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Últimos cadastros no sistema
+              </CardDescription>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link href="/links" />}
+            >
+              Ver todos
+            </Button>
+          </CardHeader>
+          <CardContent className="px-0 pb-2">
+            {stats.recentLinks.length === 0 ? (
+              <p className="px-6 pb-4 text-center text-sm text-muted-foreground">
+                Nenhum link cadastrado ainda.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {stats.recentLinks.map((link) => {
+                  const shortUrl = `${shortPrefix}${link.slug}`;
+                  const expText = expirationBadgeText(link.expiresAt);
+                  const isExpired =
+                    getLinkExpirationStatus(link.expiresAt) === "expired";
+                  const primaryTag = link.tags[0];
+
+                  return (
+                    <li
+                      key={link.id}
+                      className={cn(
+                        "mx-2 flex flex-col gap-2.5 rounded-lg px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:py-4",
+                        hoverTransitionClass,
+                        hoverRowClass,
+                      )}
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className="font-semibold leading-snug text-foreground">
+                          {linkLabel(link.title, link.slug)}
+                        </p>
+                        <p className="truncate font-mono text-xs text-muted-foreground">
+                          {shortUrl}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Criado em {formatLinkDateTime(link.createdAt)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 sm:max-w-[14rem] sm:justify-end">
+                        {primaryTag ? (
+                          <Badge
+                            variant="secondary"
+                            className="border-transparent bg-rose-50 font-normal text-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
+                          >
+                            {primaryTag.name}
+                          </Badge>
+                        ) : null}
+                        {expText ? (
+                          <Badge
+                            variant="secondary"
+                            className={cn(
+                              "max-w-full truncate font-normal",
+                              isExpired
+                                ? "bg-destructive/10 text-destructive"
+                                : "bg-muted text-muted-foreground",
+                            )}
+                            title={expText}
+                          >
+                            {expText}
+                          </Badge>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card
+          className={cn(
+            elevatedAccentCardClassName(),
+            "ring-0 [--card-spacing:--spacing(5)] lg:sticky lg:top-[calc(4rem+1px)]",
+          )}
+        >
+          <CardHeader className="space-y-1 pb-3">
+            <CardTitle className="text-base font-semibold">
+              Ações rápidas
+            </CardTitle>
+            <CardDescription className="text-xs leading-relaxed">
+              Atalhos para o fluxo mais usado no dia a dia.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2.5 pt-0 pb-5">
+            <Button
+              size="default"
+              className="h-10 w-full justify-center"
+              nativeButton={false}
+              render={<Link href="/links/new" />}
+            >
+              <PlusIcon className="size-4" />
+              Cadastrar novo link
+            </Button>
+            <Button
+              variant="outline"
+              size="default"
+              className="h-10 w-full justify-center"
+              nativeButton={false}
+              render={<Link href="/links" />}
+            >
+              Gerenciar links
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

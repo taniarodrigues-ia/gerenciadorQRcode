@@ -1,3 +1,5 @@
+import { toast as sonnerToast } from "sonner";
+
 export const TOAST_DURATION_MS = 3_000;
 
 export type ToastVariant = "success" | "error" | "info" | "warning";
@@ -12,58 +14,35 @@ export type ToastItem = ToastInput & {
   variant: ToastVariant;
 };
 
-type ToastDisplayListener = (toast: ToastItem | null) => void;
-
-const displayListeners = new Set<ToastDisplayListener>();
-const queue: ToastItem[] = [];
-let isProcessing = false;
-let hideTimer: ReturnType<typeof setTimeout> | null = null;
-
-export function subscribeToastDisplay(listener: ToastDisplayListener) {
-  displayListeners.add(listener);
-  return () => {
-    displayListeners.delete(listener);
-  };
-}
-
-function notifyDisplay(toast: ToastItem | null) {
-  displayListeners.forEach((listener) => listener(toast));
-}
-
-function processQueue() {
-  if (isProcessing || queue.length === 0) return;
-
-  isProcessing = true;
-  const next = queue.shift();
-  if (!next) {
-    isProcessing = false;
-    return;
-  }
-
-  notifyDisplay(next);
-
-  if (hideTimer) clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => {
-    notifyDisplay(null);
-    isProcessing = false;
-    processQueue();
-  }, TOAST_DURATION_MS);
-}
-
-function emitToast(input: ToastInput) {
-  const item: ToastItem = {
-    id: crypto.randomUUID(),
-    message: input.message,
-    variant: input.variant ?? "info",
-  };
-  queue.push(item);
-  processQueue();
-}
-
+/** Compatível com o código existente; exibe via Sonner (shadcn). */
 export const toast = {
-  show: emitToast,
-  success: (message: string) => emitToast({ message, variant: "success" }),
-  error: (message: string) => emitToast({ message, variant: "error" }),
-  info: (message: string) => emitToast({ message, variant: "info" }),
-  warning: (message: string) => emitToast({ message, variant: "warning" }),
+  show(input: ToastInput) {
+    const variant = input.variant ?? "info";
+    const opts = { duration: TOAST_DURATION_MS };
+    switch (variant) {
+      case "success":
+        sonnerToast.success(input.message, opts);
+        break;
+      case "error":
+        sonnerToast.error(input.message, opts);
+        break;
+      case "warning":
+        sonnerToast.warning(input.message, opts);
+        break;
+      default:
+        sonnerToast.info(input.message, opts);
+    }
+  },
+  success: (message: string) => {
+    sonnerToast.success(message, { duration: TOAST_DURATION_MS });
+  },
+  error: (message: string) => {
+    sonnerToast.error(message, { duration: TOAST_DURATION_MS });
+  },
+  info: (message: string) => {
+    sonnerToast.info(message, { duration: TOAST_DURATION_MS });
+  },
+  warning: (message: string) => {
+    sonnerToast.warning(message, { duration: TOAST_DURATION_MS });
+  },
 };

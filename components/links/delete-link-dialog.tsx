@@ -4,9 +4,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
-  useId,
-  useRef,
   useState,
   useTransition,
   type ReactNode,
@@ -14,9 +11,18 @@ import {
 import { useRouter } from "next/navigation";
 import { deleteLink } from "@/app/actions/delete-link";
 import {
-  linkActionButtonClass,
-  linkCardTileActionBase,
-} from "@/components/links/link-qr-dialog";
+  linkCardTileClassName,
+  linkTableActionClassName,
+} from "@/components/links/link-action-ui";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type { LinkListItem } from "@/lib/links/list-links";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -28,7 +34,7 @@ type DeleteLinkDialogContextValue = {
 const DeleteLinkDialogContext =
   createContext<DeleteLinkDialogContextValue | null>(null);
 
-function useDeleteLinkDialog() {
+export function useDeleteLinkDialog() {
   const value = useContext(DeleteLinkDialogContext);
   if (!value) {
     throw new Error(
@@ -56,12 +62,6 @@ function TrashIcon({ className }: { className?: string }) {
   );
 }
 
-const dangerButtonClass =
-  "inline-flex h-10 items-center justify-center rounded-lg bg-red-600 px-5 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-red-600 dark:hover:bg-red-500";
-
-const ghostButtonClass =
-  "inline-flex h-10 items-center justify-center rounded-lg border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/10 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800";
-
 export function DeleteLinkDialogProvider({
   children,
 }: {
@@ -70,9 +70,6 @@ export function DeleteLinkDialogProvider({
   const router = useRouter();
   const [link, setLink] = useState<LinkListItem | null>(null);
   const [isPending, startTransition] = useTransition();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const titleId = useId();
-  const descriptionId = useId();
 
   const open = link !== null;
   const displayTitle = link?.title?.trim() || link?.slug || "";
@@ -101,98 +98,62 @@ export function DeleteLinkDialogProvider({
     });
   }, [link, router]);
 
-  useEffect(() => {
-    if (!open) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isPending) closeDialog();
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    panelRef.current?.focus();
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, closeDialog, isPending]);
-
   return (
     <DeleteLinkDialogContext.Provider value={{ openDeleteLink }}>
       {children}
 
-      {open && link ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button
-            type="button"
-            aria-label="Fechar confirmação"
-            className="absolute inset-0 bg-zinc-900/50 backdrop-blur-[1px] dark:bg-black/60"
-            onClick={closeDialog}
-            disabled={isPending}
-          />
-
-          <div
-            ref={panelRef}
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            aria-describedby={descriptionId}
-            tabIndex={-1}
-            className="relative z-10 w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900"
-          >
-            <header className="mb-4">
-              <h2
-                id={titleId}
-                className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50"
-              >
-                Excluir link?
-              </h2>
-              <p
-                id={descriptionId}
-                className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400"
-              >
-                Esta ação não pode ser desfeita. O link curto{" "}
-                <span className="font-mono text-zinc-800 dark:text-zinc-200">
-                  /r/{link.slug}
-                </span>{" "}
-                deixará de funcionar.
-                {displayTitle ? (
-                  <>
-                    {" "}
-                    Link:{" "}
-                    <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                      {displayTitle}
-                    </span>
-                    .
-                  </>
-                ) : null}
-              </p>
-            </header>
-
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={closeDialog}
-                disabled={isPending}
-                className={ghostButtonClass}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={confirmDelete}
-                disabled={isPending}
-                className={dangerButtonClass}
-              >
-                {isPending ? "Excluindo…" : "Excluir link"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <Dialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) closeDialog();
+        }}
+      >
+        <DialogContent className="sm:max-w-md" showCloseButton={!isPending}>
+          {link ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Excluir link?</DialogTitle>
+                <DialogDescription>
+                  Esta ação não pode ser desfeita. O link curto{" "}
+                  <span className="font-mono text-foreground">
+                    /r/{link.slug}
+                  </span>{" "}
+                  deixará de funcionar.
+                  {displayTitle ? (
+                    <>
+                      {" "}
+                      Link:{" "}
+                      <span className="font-medium text-foreground">
+                        {displayTitle}
+                      </span>
+                      .
+                    </>
+                  ) : null}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="border-0 bg-transparent p-0 sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={closeDialog}
+                  disabled={isPending}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={confirmDelete}
+                  disabled={isPending}
+                  className="bg-destructive text-white hover:bg-destructive/90 dark:text-white"
+                >
+                  {isPending ? "Excluindo…" : "Excluir link"}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </DeleteLinkDialogContext.Provider>
   );
 }
@@ -213,15 +174,21 @@ export function DeleteLinkButton({
   const { openDeleteLink } = useDeleteLinkDialog();
 
   return (
-    <button
+    <Button
       type="button"
+      variant={tile ? "outline" : "destructive"}
+      size="sm"
       onClick={() => openDeleteLink(link)}
       className={cn(
-        tile ? linkCardTileActionBase : linkActionButtonClass,
-        compact && "w-9 shrink-0 px-0",
         tile
-          ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
-          : "text-red-700 hover:bg-red-50 hover:text-red-800 dark:text-red-300 dark:hover:bg-red-950/40 dark:hover:text-red-200",
+          ? cn(
+              linkCardTileClassName(),
+              "text-destructive hover:bg-destructive/10",
+            )
+          : linkTableActionClassName(),
+        compact && "w-9 shrink-0 px-0",
+        !tile &&
+          "border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20",
         className,
       )}
       aria-label="Excluir link"
@@ -229,6 +196,6 @@ export function DeleteLinkButton({
     >
       <TrashIcon className="h-4 w-4 shrink-0" />
       {compact ? <span className="sr-only">Excluir</span> : "Excluir"}
-    </button>
+    </Button>
   );
 }

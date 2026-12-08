@@ -20,7 +20,7 @@ import {
   type LinksListViewMode,
 } from "@/lib/links/links-list-view";
 import type { LinkListItem } from "@/lib/links/list-links";
-import { hoverSurfaceClass, hoverTransitionClass } from "@/lib/hover-surfaces";
+import { elevatedAccentCardClassName } from "@/lib/hover-surfaces";
 import { cn } from "@/lib/utils";
 
 type LinksListProps = {
@@ -282,9 +282,8 @@ export function LinksList({
     <div className="min-w-0">
       <Card
         className={cn(
-          "mb-4 !overflow-visible shadow-sm",
-          hoverTransitionClass,
-          hoverSurfaceClass,
+          elevatedAccentCardClassName(),
+          "mb-4 ring-0 !overflow-visible [--card-spacing:--spacing(6)]",
         )}
         aria-label="Buscar links e filtrar por tag"
       >

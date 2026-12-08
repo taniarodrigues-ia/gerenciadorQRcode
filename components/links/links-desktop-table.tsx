@@ -30,7 +30,11 @@ import {
   getExpirationDisplay,
 } from "@/lib/links/link-status";
 import { Badge } from "@/components/ui/badge";
-import { hoverRowClass, hoverTransitionClass } from "@/lib/hover-surfaces";
+import {
+  elevatedAccentCardClassName,
+  hoverRowClass,
+  hoverTransitionClass,
+} from "@/lib/hover-surfaces";
 import { cn } from "@/lib/utils";
 
 export type LinkRowModel = {
@@ -312,7 +316,10 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
     >
       <div
         ref={tableWrapRef}
-        className="w-full min-w-0 overflow-x-auto rounded-xl border border-border bg-card text-card-foreground shadow-sm ring-1 ring-foreground/5"
+        className={cn(
+          elevatedAccentCardClassName(),
+          "w-full min-w-0 overflow-x-auto rounded-xl text-card-foreground ring-0",
+        )}
       >
         <table className="links-data-table w-full min-w-[70rem] table-fixed">
           <colgroup>

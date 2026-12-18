@@ -209,7 +209,7 @@ export function DashboardAnalyticsCharts({
                 <AreaChart
                   accessibilityLayer
                   data={linksCreatedDaily}
-                  margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 >
                   <defs>
                     <linearGradient
@@ -247,7 +247,7 @@ export function DashboardAnalyticsCharts({
                   <YAxis
                     tickLine={false}
                     axisLine={false}
-                    width={36}
+                    width="auto"
                     tickMargin={4}
                     allowDecimals={false}
                     tick={{ fontSize: 11 }}

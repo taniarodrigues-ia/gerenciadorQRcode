@@ -2,6 +2,7 @@
 
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -23,7 +24,8 @@ import type {
 import { dashboardChartCardClassName } from "@/lib/hover-surfaces";
 import { cn } from "@/lib/utils";
 import { useChartThemeKey } from "@/hooks/use-chart-theme-key";
-import { useId, useMemo, type ReactNode } from "react";
+import { CopyChartImageButton } from "@/components/dashboard/copy-chart-image-button";
+import { useId, useMemo, useRef, type ReactNode } from "react";
 import {
   Area,
   AreaChart,
@@ -135,6 +137,9 @@ export function DashboardAnalyticsCharts({
   const chartThemeKey = useChartThemeKey();
   const { colorScheme } = useTheme();
   const areaGradientId = useId().replace(/:/g, "");
+  const createdCardRef = useRef<HTMLDivElement>(null);
+  const statusCardRef = useRef<HTMLDivElement>(null);
+  const tagsCardRef = useRef<HTMLDivElement>(null);
 
   const tagsChartData = topTags.map((tag) => ({
     tag: tag.tagName,
@@ -170,6 +175,7 @@ export function DashboardAnalyticsCharts({
         key={chartThemeKey}
       >
         <Card
+          ref={createdCardRef}
           className={cn(
             dashboardChartCardClassName(),
             "ring-0 [--card-spacing:--spacing(5)]",
@@ -184,6 +190,12 @@ export function DashboardAnalyticsCharts({
               </span>{" "}
               no período
             </CardDescription>
+            <CardAction>
+              <CopyChartImageButton
+                targetRef={createdCardRef}
+                chartName="Cadastros recentes"
+              />
+            </CardAction>
           </CardHeader>
           <CardContent className="pt-0 pb-4">
             {linksCreatedDaily.length === 0 ? (
@@ -275,6 +287,7 @@ export function DashboardAnalyticsCharts({
         </Card>
 
         <Card
+          ref={statusCardRef}
           className={cn(
             dashboardChartCardClassName(),
             "ring-0 [--card-spacing:--spacing(5)]",
@@ -285,6 +298,12 @@ export function DashboardAnalyticsCharts({
             <CardDescription className="text-xs">
               Distribuição por expiração e validade
             </CardDescription>
+            <CardAction>
+              <CopyChartImageButton
+                targetRef={statusCardRef}
+                chartName="Status dos links"
+              />
+            </CardAction>
           </CardHeader>
           <CardContent className="pt-0 pb-4">
             {linkStatusSlices.length === 0 ? (
@@ -355,6 +374,7 @@ export function DashboardAnalyticsCharts({
       </div>
 
       <Card
+        ref={tagsCardRef}
         className={cn(
           dashboardChartCardClassName(),
           "mb-6 ring-0 [--card-spacing:--spacing(5)]",
@@ -365,6 +385,12 @@ export function DashboardAnalyticsCharts({
           <CardDescription className="text-xs">
             Quantidade de links por tag (top 8).
           </CardDescription>
+          <CardAction>
+            <CopyChartImageButton
+              targetRef={tagsCardRef}
+              chartName="Tags mais usadas"
+            />
+          </CardAction>
         </CardHeader>
         <CardContent className="pt-0 pb-4">
           {tagsChartData.length === 0 ? (

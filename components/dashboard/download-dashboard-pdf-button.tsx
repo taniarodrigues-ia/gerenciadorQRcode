@@ -11,6 +11,7 @@ import { useDashboardFilters } from "@/components/dashboard/dashboard-filters";
 import { Button } from "@/components/ui/button";
 import { formatDayLabel } from "@/lib/dashboard/day-label";
 import type { DashboardFilters } from "@/lib/dashboard/dashboard-filters";
+import { withLightTheme } from "@/lib/dashboard/with-light-theme";
 import { toast } from "@/lib/toast";
 
 const STATUS_LABELS = {
@@ -69,22 +70,26 @@ export function DownloadDashboardPdfButton({
       // Mesma escala em todas as áreas (a da primeira, que ocupa a largura
       // útil da página), para o texto ter o mesmo tamanho no PDF inteiro.
       const fullWidthPx = regions[0]!.getBoundingClientRect().width;
-      const images = await Promise.all(
-        regions.map(async (element) => ({
-          widthPx: element.getBoundingClientRect().width,
-          data: await domToJpeg(element, {
-            scale: 2,
-            quality: 0.9,
-            // Fundo branco, como papel (o fundo da tela é semitransparente
-            // e ficaria cinza-escuro no JPEG).
-            backgroundColor: "#ffffff",
-            filter: (node) =>
-              !(
-                node instanceof Element &&
-                node.hasAttribute(CHART_CAPTURE_IGNORE_ATTR)
-              ),
-          }),
-        })),
+      // O PDF sai sempre no tema claro (melhor para imprimir), mesmo com a
+      // tela no escuro; o tema volta ao normal logo depois.
+      const images = await withLightTheme(() =>
+        Promise.all(
+          regions.map(async (element) => ({
+            widthPx: element.getBoundingClientRect().width,
+            data: await domToJpeg(element, {
+              scale: 2,
+              quality: 0.9,
+              // Fundo branco, como papel (o fundo da tela é semitransparente
+              // e ficaria cinza-escuro no JPEG).
+              backgroundColor: "#ffffff",
+              filter: (node) =>
+                !(
+                  node instanceof Element &&
+                  node.hasAttribute(CHART_CAPTURE_IGNORE_ATTR)
+                ),
+            }),
+          })),
+        ),
       );
 
       const pdf = new jsPDF({

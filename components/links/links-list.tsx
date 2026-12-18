@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LinksListViewToggle } from "@/components/links/links-list-view-toggle";
+import { ExportLinksButton } from "@/components/links/export-links-button";
 import { LinksBulkActionsBar } from "@/components/links/links-bulk-actions";
 import { LinkSelectAllCheckbox } from "@/components/links/link-select-checkbox";
 import { useLinksSelection } from "@/components/links/links-selection-context";
@@ -288,7 +289,13 @@ export function LinksList({
         aria-label="Buscar links e filtrar por tag"
       >
         <CardContent className="space-y-4 overflow-visible pt-6">
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-end justify-end gap-3">
+            <ExportLinksButton
+              searchQuery={committedSearchQuery}
+              tagFilterIds={committedTagFilterIds}
+              tags={tags}
+              totalCount={pagination.totalCount}
+            />
             <LinksListViewToggle value={viewMode} onChange={setViewMode} />
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">

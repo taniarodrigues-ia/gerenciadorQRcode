@@ -356,6 +356,79 @@ export async function listLinksPage(options?: {
   };
 }
 
+/** Tamanho de cada lote buscado no Supabase (limite padrão do PostgREST). */
+const EXPORT_BATCH_SIZE = 1000;
+
+export class LinksExportTooLargeError extends Error {
+  constructor(
+    readonly totalCount: number,
+    readonly maxRows: number,
+  ) {
+    super(
+      `A exportação tem ${totalCount} links; o máximo por arquivo é ${maxRows}. Refine a busca ou o filtro de tag.`,
+    );
+  }
+}
+
+/**
+ * Todos os links que a página Links mostraria com a mesma busca e o mesmo
+ * filtro de tag (sem paginação), do mais recente para o mais antigo.
+ */
+export async function listLinksForExport(options: {
+  q?: string;
+  tagIds?: string[];
+  maxRows: number;
+}): Promise<LinkListItem[]> {
+  const searchQuery = options.q?.trim() ?? "";
+  const tagFilterIds = [...new Set(options.tagIds ?? [])];
+  const supabase = await createClient();
+
+  let linkIdsForTagFilter: string[] | null = null;
+  if (tagFilterIds.length > 0) {
+    linkIdsForTagFilter = await findLinkIdsByTagIds(supabase, tagFilterIds);
+    if (linkIdsForTagFilter.length === 0) return [];
+  }
+
+  const tagLinkIds = searchQuery
+    ? await findLinkIdsByTagName(supabase, escapeIlikePattern(searchQuery))
+    : [];
+  const orFilter = buildSearchOrFilter(searchQuery, tagLinkIds);
+
+  let countQuery = supabase
+    .from("links")
+    .select("id", { count: "exact", head: true });
+  countQuery = applySearchFilter(countQuery, orFilter);
+  countQuery = applyTagIdFilter(countQuery, linkIdsForTagFilter);
+  const { count, error: countError } = await countQuery;
+  if (countError) throw new Error(countError.message);
+
+  const totalCount = count ?? 0;
+  if (totalCount > options.maxRows) {
+    throw new LinksExportTooLargeError(totalCount, options.maxRows);
+  }
+
+  const items: LinkListItem[] = [];
+  for (let from = 0; from < totalCount; from += EXPORT_BATCH_SIZE) {
+    let batchQuery = supabase
+      .from("links")
+      .select(linkSelect)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, from + EXPORT_BATCH_SIZE - 1);
+    batchQuery = applySearchFilter(batchQuery, orFilter);
+    batchQuery = applyTagIdFilter(batchQuery, linkIdsForTagFilter);
+
+    const { data, error } = await batchQuery;
+    if (error) throw new Error(error.message);
+
+    const rows = (data ?? []) as LinkQueryRow[];
+    items.push(...mapLinkRows(rows));
+    if (rows.length < EXPORT_BATCH_SIZE) break;
+  }
+
+  return items;
+}
+
 /** @deprecated Preferir listLinksPage para listagens paginadas. */
 export async function listLinks(): Promise<LinkListItem[]> {
   const result = await listLinksPage({ page: 1, pageSize: 10_000 });

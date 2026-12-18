@@ -13,6 +13,30 @@ export type ManageTagResult =
 const RLS_HINT =
   "No Supabase, aplique a migration 20261217120000_tags_manage_public (SQL Editor ou supabase db push) e tente de novo.";
 
+/** Traduz erros do Postgres/Supabase para mensagens em português. */
+function friendlyDbError(
+  error: { code?: string; message: string },
+  action: "criar" | "renomear" | "excluir",
+): string {
+  // 42501 = bloqueado por política RLS
+  if (error.code === "42501") {
+    return `O banco ainda não permite ${action} tags. ${RLS_HINT}`;
+  }
+  // 23505 = nome duplicado (índice único tags_name_key)
+  if (error.code === "23505") {
+    return "Já existe uma tag com esse nome.";
+  }
+  // 23503 = tag em uso e FK ainda sem cascata
+  if (error.code === "23503") {
+    return `A tag está em uso e o banco ainda não permite excluí-la. ${RLS_HINT}`;
+  }
+  // 23514 = constraint de tamanho do nome
+  if (error.code === "23514") {
+    return "O nome da tag deve ter entre 1 e 64 caracteres.";
+  }
+  return `Não foi possível ${action} a tag. Tente novamente.`;
+}
+
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 /** Evita nomes repetidos ignorando maiúsculas/minúsculas ("Vendas" x "vendas"). */
@@ -66,7 +90,7 @@ export async function createTag(inputRaw: unknown): Promise<ManageTagResult> {
       .select("id");
 
     if (error) {
-      return { status: "error", message: error.message };
+      return { status: "error", message: friendlyDbError(error, "criar") };
     }
     if (!data?.length) {
       return {
@@ -113,7 +137,7 @@ export async function renameTag(inputRaw: unknown): Promise<ManageTagResult> {
       .select("id");
 
     if (error) {
-      return { status: "error", message: error.message };
+      return { status: "error", message: friendlyDbError(error, "renomear") };
     }
     if (!data?.length) {
       return {
@@ -147,14 +171,7 @@ export async function deleteTag(tagIdRaw: unknown): Promise<ManageTagResult> {
       .select("id");
 
     if (error) {
-      // 23503 = FK restrict (migration de cascata ainda não aplicada)
-      if (error.code === "23503") {
-        return {
-          status: "error",
-          message: `A tag está em uso e o banco ainda não permite excluí-la. ${RLS_HINT}`,
-        };
-      }
-      return { status: "error", message: error.message };
+      return { status: "error", message: friendlyDbError(error, "excluir") };
     }
     if (!data?.length) {
       return {

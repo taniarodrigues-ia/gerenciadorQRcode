@@ -36,6 +36,26 @@ describe("readPastedText", () => {
     });
   });
 
+  it("sem cabeçalho, usa tabulação mesmo com muitas vírgulas na linha", () => {
+    const result = readPastedText(
+      "Promo\tpromo\thttps://x.com/?ids=1,2,3\ta, b, c, d, e\t\n",
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.records[0].destino).toBe("https://x.com/?ids=1,2,3");
+    expect(result.records[0].tags).toBe("a, b, c, d, e");
+  });
+
+  it("aspas no meio da célula não engolem o resto do texto", () => {
+    const result = readPastedText(
+      'titulo\tslug\tdestino\nTV 5" promo\ttv-5\thttps://x.com\nOutro\toutro\thttps://y.com\n',
+    );
+    expect(result.ok && result.records.map((r) => r.titulo)).toEqual([
+      'TV 5" promo',
+      "Outro",
+    ]);
+  });
+
   it("recusa texto vazio", () => {
     expect(readPastedText("   \n ")).toEqual({
       ok: false,

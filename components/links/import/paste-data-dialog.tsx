@@ -51,8 +51,9 @@ export function PasteDataDialog({
         <DialogHeader>
           <DialogTitle>Colar dados</DialogTitle>
           <DialogDescription>
-            Copie as linhas da planilha, incluindo o cabeçalho, e cole aqui (⌘V
-            ou Ctrl+V). Colunas: titulo, slug, destino, tags, expira.
+            Copie as linhas da planilha e cole aqui (⌘V ou Ctrl+V). Colunas:
+            titulo, slug, destino, tags, expira (dd/mm/aaaa ou dd/mm/aaaa
+            hh:mm). O cabeçalho é opcional: sem ele, usamos essa ordem.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">

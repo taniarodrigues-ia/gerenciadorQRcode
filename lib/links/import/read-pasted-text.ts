@@ -10,7 +10,8 @@ export function readPastedText(text: string): ImportTableResult {
       message: "Cole as linhas da planilha antes de continuar.",
     };
   }
-  const table = parseCsv(text);
+  // Dados copiados de planilha vêm separados por tabulação: se houver alguma, ela manda.
+  const table = parseCsv(text, text.includes("\t") ? { delimiter: "\t" } : {});
   const result = tableToRecords(table, { allowHeaderless: true });
   // Sem cabeçalho, precisa ao menos de titulo, slug e destino (ordem do modelo).
   if (result.ok && result.headerless && table.every((row) => row.length < 3)) {

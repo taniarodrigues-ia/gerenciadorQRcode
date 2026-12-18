@@ -10,8 +10,9 @@ import {
 } from "@/components/ui/tooltip";
 import { toast } from "@/lib/toast";
 
-/** Marque elementos com este atributo para que fiquem fora da imagem. */
-export const CHART_CAPTURE_IGNORE_ATTR = "data-chart-capture-ignore";
+import { CHART_CAPTURE_IGNORE_ATTR } from "@/lib/dashboard/capture";
+
+export { CHART_CAPTURE_IGNORE_ATTR };
 
 const COPIED_FEEDBACK_MS = 2_000;
 

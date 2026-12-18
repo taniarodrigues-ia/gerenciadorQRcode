@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import { FileDownIcon, Loader2Icon } from "lucide-react";
-import { CHART_CAPTURE_IGNORE_ATTR } from "@/components/dashboard/copy-chart-image-button";
+import {
+  CHART_CAPTURE_IGNORE_ATTR,
+  DASHBOARD_PDF_RECENT_ID,
+  DASHBOARD_PDF_REGION_ID,
+} from "@/lib/dashboard/capture";
 import { useDashboardFilters } from "@/components/dashboard/dashboard-filters";
 import { Button } from "@/components/ui/button";
 import { formatDayLabel } from "@/lib/dashboard/day-label";
 import type { DashboardFilters } from "@/lib/dashboard/dashboard-filters";
 import { toast } from "@/lib/toast";
-
-/** id da área exportada (cards + gráficos). */
-export const DASHBOARD_PDF_REGION_ID = "dashboard-pdf-region";
 
 const STATUS_LABELS = {
   sem_expiracao: "Sem expiração",
@@ -40,7 +41,7 @@ function fileDate(now: Date): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** Gera um PDF (A4) só com os cards e os gráficos do dashboard. */
+/** Gera um PDF (A4) com os cards, os gráficos e os links recentes do dashboard. */
 export function DownloadDashboardPdfButton({
   tagNames,
 }: {
@@ -50,8 +51,11 @@ export function DownloadDashboardPdfButton({
   const [busy, setBusy] = useState(false);
 
   async function handleClick() {
-    const region = document.getElementById(DASHBOARD_PDF_REGION_ID);
-    if (!region || busy) return;
+    // Cards + gráficos e, em seguida, o card “Links recentes”.
+    const regions = [DASHBOARD_PDF_REGION_ID, DASHBOARD_PDF_RECENT_ID]
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (regions.length === 0 || busy) return;
     setBusy(true);
 
     try {
@@ -62,18 +66,26 @@ export function DownloadDashboardPdfButton({
 
       // JPEG em 2x: nítido na impressão e leve para mandar por e-mail
       // (em PNG o arquivo passava de 15 MB).
-      const image = await domToJpeg(region, {
-        scale: 2,
-        quality: 0.9,
-        // Fundo branco, como papel (o fundo da tela é semitransparente
-        // e ficaria cinza-escuro no JPEG).
-        backgroundColor: "#ffffff",
-        filter: (node) =>
-          !(
-            node instanceof Element &&
-            node.hasAttribute(CHART_CAPTURE_IGNORE_ATTR)
-          ),
-      });
+      // Mesma escala em todas as áreas (a da primeira, que ocupa a largura
+      // útil da página), para o texto ter o mesmo tamanho no PDF inteiro.
+      const fullWidthPx = regions[0]!.getBoundingClientRect().width;
+      const images = await Promise.all(
+        regions.map(async (element) => ({
+          widthPx: element.getBoundingClientRect().width,
+          data: await domToJpeg(element, {
+            scale: 2,
+            quality: 0.9,
+            // Fundo branco, como papel (o fundo da tela é semitransparente
+            // e ficaria cinza-escuro no JPEG).
+            backgroundColor: "#ffffff",
+            filter: (node) =>
+              !(
+                node instanceof Element &&
+                node.hasAttribute(CHART_CAPTURE_IGNORE_ATTR)
+              ),
+          }),
+        })),
+      );
 
       const pdf = new jsPDF({
         orientation: "portrait",
@@ -106,16 +118,34 @@ export function DownloadDashboardPdfButton({
       cursorY += filterLines.length * 4 + 3;
       pdf.setTextColor(0);
 
-      // Imagem ocupa a largura útil; se ficar alta demais, encolhe para caber.
-      const { width, height } = pdf.getImageProperties(image);
-      const maxWidth = PAGE_WIDTH - MARGIN * 2;
-      const maxHeight = PAGE_HEIGHT - cursorY - MARGIN;
-      const scale = Math.min(maxWidth / width, maxHeight / height);
-      const imageWidth = width * scale;
-      const imageHeight = height * scale;
-      const imageX = MARGIN + (maxWidth - imageWidth) / 2;
+      const usableWidth = PAGE_WIDTH - MARGIN * 2;
+      const mmPerPx = usableWidth / fullWidthPx;
+      const gap = 5;
 
-      pdf.addImage(image, "JPEG", imageX, cursorY, imageWidth, imageHeight);
+      images.forEach((image, index) => {
+        const props = pdf.getImageProperties(image.data);
+        let width = image.widthPx * mmPerPx;
+        let height = (props.height / props.width) * width;
+        const pageTop = MARGIN;
+        const pageBottom = PAGE_HEIGHT - MARGIN;
+
+        if (index > 0) cursorY += gap;
+        // Não cabe no resto da página: vai para uma página nova.
+        if (cursorY + height > pageBottom && cursorY > pageTop + 1) {
+          pdf.addPage();
+          cursorY = pageTop;
+        }
+        // Mais alta que uma página inteira: encolhe para caber.
+        const available = pageBottom - cursorY;
+        if (height > available) {
+          width *= available / height;
+          height = available;
+        }
+
+        pdf.addImage(image.data, "JPEG", MARGIN, cursorY, width, height);
+        cursorY += height;
+      });
+
       pdf.save(`dashboard-qr-links-${fileDate(now)}.pdf`);
       toast.success("PDF do dashboard baixado.");
     } catch {
@@ -132,7 +162,7 @@ export function DownloadDashboardPdfButton({
       variant="outline"
       onClick={handleClick}
       disabled={busy}
-      aria-label="Baixar PDF dos cards e gráficos do dashboard"
+      aria-label="Baixar PDF dos cards, gráficos e links recentes do dashboard"
     >
       {busy ? (
         <Loader2Icon className="size-4 animate-spin" />

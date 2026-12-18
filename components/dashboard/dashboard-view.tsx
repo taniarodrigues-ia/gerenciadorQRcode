@@ -4,10 +4,12 @@ import {
   DashboardFilterBar,
   DashboardFiltersProvider,
 } from "@/components/dashboard/dashboard-filters";
+import { DownloadDashboardPdfButton } from "@/components/dashboard/download-dashboard-pdf-button";
 import {
+  captureIgnoreProps,
+  DASHBOARD_PDF_RECENT_ID,
   DASHBOARD_PDF_REGION_ID,
-  DownloadDashboardPdfButton,
-} from "@/components/dashboard/download-dashboard-pdf-button";
+} from "@/lib/dashboard/capture";
 import { hasDashboardFilters } from "@/lib/dashboard/dashboard-filters";
 import { PageIntro } from "@/components/layout/page-intro";
 import { Badge } from "@/components/ui/badge";
@@ -232,6 +234,7 @@ export function DashboardView({ stats }: DashboardViewProps) {
 
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17.5rem,20rem)] lg:gap-5">
           <Card
+            id={DASHBOARD_PDF_RECENT_ID}
             className={cn(
               elevatedAccentCardClassName(),
               "ring-0 [--card-spacing:--spacing(6)]",
@@ -253,6 +256,7 @@ export function DashboardView({ stats }: DashboardViewProps) {
                 size="sm"
                 nativeButton={false}
                 render={<Link href="/links" />}
+                {...captureIgnoreProps}
               >
                 Ver todos
               </Button>

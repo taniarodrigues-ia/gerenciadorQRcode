@@ -60,11 +60,12 @@ Abrir `/links/importar` sem rascunho mostra a mesma escolha de arquivo e os mode
 
 ### Modelo
 
-Colunas na ordem `titulo;slug;destino;tags;expira` com **uma linha de exemplo** (`Link de exemplo;link-exemplo;https://exemplo.com;Marketing;31/12/2026 18:00`). CSV no mesmo padrão da exportação (BOM, `;`, CRLF). Excel com cabeçalho em negrito.
+Colunas na ordem `titulo;slug;destino;tags;expira` com **uma linha de exemplo** (`Link de exemplo;link-exemplo;https://exemplo.com;Marketing;31/12/2030 18:00`). CSV no mesmo padrão da exportação (BOM, `;`, CRLF). Excel com cabeçalho em negrito.
 
 ### Leitura do arquivo
 
 - CSV: detectar separador (`;` ou `,`) pela linha de cabeçalho; aceitar aspas e BOM.
+- CSV não UTF-8: tenta Windows-1252 e MacRoman (Excel para Mac) e fica com o que tiver mais acentos do português.
 - Excel: primeira planilha, via `read-excel-file` (dependência nova). Datas podem vir como célula de data.
 - Cabeçalhos reconhecidos sem diferenciar maiúsculas/acentos/espaços. Aceitar também os da exportação: `Título`, `Slug`, `Destino`, `Tags`, `Expira em`. Colunas desconhecidas (ex.: `Link curto`, `Status`, `Criado em`) são ignoradas.
 - Obrigatórias: `titulo` e `destino`. `slug`, `tags`, `expira` opcionais.
@@ -97,6 +98,7 @@ Resumo em chips clicáveis que filtram a tabela: Novos · Atualizar · Slug já 
   - Trocar o slug foca o campo de slug; ao digitar um livre vira "Novo".
 - **Slug repetido no próprio arquivo**: a 2ª ocorrência em diante fica com erro até trocar ou ignorar.
 - Qualquer linha pode ser ignorada manualmente.
+- Botão **Atualizar todos os existentes (N)** marca Atualizar em todas as linhas com slug já existente.
 - Alterações salvas no rascunho (`sessionStorage`): recarregar não perde o trabalho.
 
 Verificação no servidor (server action de leitura): ao abrir a prévia e após editar slugs (debounce), consultar quais slugs já existem (com id, título e destino atuais) e quais tags já existem.
@@ -110,7 +112,7 @@ Verificação no servidor (server action de leitura): ao abrir a prévia e após
 
 ### Regras ao atualizar link existente
 
-Título, destino, tags e expira vêm do arquivo. **Célula vazia de tags ou expira mantém o valor atual** do link (decisão da usuária). Para remover a expiração, escrever "Sem expiração". Remover todas as tags não é possível pela importação (faz-se na tela de Links). O slug não muda. A revalidação no servidor para linhas de atualização usa um caminho próprio (o `createLinkSchema` recusa datas passadas).
+Título, destino, tags e expira vêm do arquivo. **Célula vazia de título, tags ou expira mantém o valor atual** do link (decisão da usuária). Para remover a expiração, escrever "Sem expiração". Remover todas as tags não é possível pela importação (faz-se na tela de Links). O slug não muda. A revalidação no servidor para linhas de atualização usa um caminho próprio (o `createLinkSchema` recusa datas passadas).
 
 ## Decisões minhas (a usuária pode corrigir)
 

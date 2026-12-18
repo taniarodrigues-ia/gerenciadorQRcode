@@ -11,7 +11,8 @@ export type ImportRowInput = {
   line: number;
   mode: "create" | "update";
   linkId?: string;
-  title: string;
+  /** null = manter o título atual (atualização com célula vazia). */
+  title: string | null;
   slug: string;
   destination: string;
   /** null = manter as tags atuais (atualização com célula vazia). */
@@ -32,7 +33,7 @@ const rowSchema = z
     line: z.number().int().min(1),
     mode: z.enum(["create", "update"]),
     linkId: z.uuid().optional(),
-    title: z.string().max(200),
+    title: z.string().max(200).nullable(),
     slug: z.string().max(64),
     destination: z.string().max(4096),
     tags: z.array(z.string().max(64)).max(20).nullable(),
@@ -41,6 +42,10 @@ const rowSchema = z
   .refine((row) => row.mode === "create" || row.linkId !== undefined, {
     message: "Atualização sem link.",
     path: ["linkId"],
+  })
+  .refine((row) => row.mode === "update" || row.title !== null, {
+    message: "Link novo sem título.",
+    path: ["title"],
   });
 
 export const importLinksInputSchema: z.ZodType<ImportLinksInput> = z.object({
@@ -75,7 +80,7 @@ export function buildImportPayload(
       line: row.line,
       mode: isUpdate ? "update" : "create",
       ...(isUpdate && row.existing ? { linkId: row.existing.id } : {}),
-      title: row.title.trim(),
+      title: isUpdate && !row.title.trim() ? null : row.title.trim(),
       slug: row.slug,
       destination: normalizeDestinationUrl(row.destination),
       tags:

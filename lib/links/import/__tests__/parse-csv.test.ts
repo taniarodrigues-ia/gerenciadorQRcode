@@ -46,6 +46,15 @@ describe("decodeCsvBytes", () => {
     );
   });
 
+  it("reconhece MacRoman (CSV do Excel para Mac)", () => {
+    // "Promoção" em MacRoman: ç = 0x8D, ã = 0x8B
+    expect(
+      decodeCsvBytes(
+        Uint8Array.from([0x50, 0x72, 0x6f, 0x6d, 0x6f, 0x8d, 0x8b, 0x6f]),
+      ),
+    ).toBe("Promoção");
+  });
+
   it("cai para Windows-1252 quando não é UTF-8 válido", () => {
     expect(
       decodeCsvBytes(

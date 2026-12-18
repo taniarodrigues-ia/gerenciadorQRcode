@@ -129,6 +129,20 @@ describe("evaluateImportRows", () => {
     );
   });
 
+  it("link expirado reimportado fica em conflito, não em erro", () => {
+    const l = lookup({ existingBySlug: { promo: existing } });
+    const result = evaluateOne(row({ expira: "01/12/2026 10:00" }), l);
+    expect(result.status).toBe("conflict");
+    expect(result.errors).toEqual([]);
+  });
+
+  it("título vazio em link existente mantém o atual (sem erro)", () => {
+    const l = lookup({ existingBySlug: { promo: existing } });
+    expect(
+      evaluateOne(row({ title: "", updateConfirmed: true }), l).status,
+    ).toBe("update");
+  });
+
   it("data em formato errado", () => {
     expect(evaluateOne(row({ expira: "xx" })).errors).toContain(
       "Data inválida. Use dd/mm/aaaa hh:mm.",

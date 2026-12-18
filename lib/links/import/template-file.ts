@@ -7,7 +7,7 @@ export const IMPORT_TEMPLATE_EXAMPLE: Record<ImportColumnId, string> = {
   slug: "link-exemplo",
   destino: "https://exemplo.com",
   tags: "Marketing",
-  expira: "31/12/2026 18:00",
+  expira: "31/12/2030 18:00",
 };
 
 const TEMPLATE_COLUMN_WIDTHS: Record<ImportColumnId, number> = {

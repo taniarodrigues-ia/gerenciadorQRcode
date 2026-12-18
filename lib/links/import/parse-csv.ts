@@ -1,9 +1,18 @@
-/** Lê os bytes como UTF-8; se não forem UTF-8 válido, usa Windows-1252 (Excel em português). */
+const PT_ACCENTS = /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/g;
+
+/**
+ * Lê os bytes como UTF-8. Se não forem UTF-8 válido, tenta Windows-1252
+ * (Excel no Windows) e MacRoman (Excel para Mac) e fica com o que tiver
+ * mais letras acentuadas do português.
+ */
 export function decodeCsvBytes(bytes: Uint8Array): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    return new TextDecoder("windows-1252").decode(bytes);
+    const windows = new TextDecoder("windows-1252").decode(bytes);
+    const mac = new TextDecoder("macintosh").decode(bytes);
+    const score = (text: string) => text.match(PT_ACCENTS)?.length ?? 0;
+    return score(mac) > score(windows) ? mac : windows;
   }
 }
 

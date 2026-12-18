@@ -61,7 +61,7 @@ function validateRow(
   now: Date,
 ): string | null {
   const checks = [
-    importTitleSchema.safeParse(row.title),
+    ...(row.title === null ? [] : [importTitleSchema.safeParse(row.title)]),
     importDestinationSchema.safeParse(row.destination),
     customSlugSchema.safeParse(row.slug),
   ];
@@ -163,7 +163,7 @@ export async function importLinks(
         const { error } = await supabase
           .from("links")
           .update({
-            title: row.title,
+            ...(row.title !== null ? { title: row.title } : {}),
             destination_url: row.destination,
             ...(expiresAt !== undefined ? { expires_at: expiresAt } : {}),
           })
@@ -193,7 +193,7 @@ export async function importLinks(
         .from("links")
         .insert({
           slug: row.slug,
-          title: row.title,
+          title: row.title ?? "",
           destination_url: row.destination,
           expires_at: expiresAt ?? null,
         })

@@ -91,8 +91,9 @@ export function evaluateImportRows(
       return [{ name, isNew: true }];
     });
 
+    const keepTitle = existing !== null && !r.title.trim();
     const errors = [
-      firstError(importTitleSchema.safeParse(r.title)),
+      keepTitle ? null : firstError(importTitleSchema.safeParse(r.title)),
       firstError(importDestinationSchema.safeParse(r.destination)),
       firstError(customSlugSchema.safeParse(r.slug)),
     ].filter((e): e is string => e !== null);
@@ -103,9 +104,11 @@ export function evaluateImportRows(
     }
 
     const isUpdate = existing !== null && r.updateConfirmed;
+    // Link existente: a data já gravada vale também antes de escolher
+    // "Atualizar" (reimportar uma exportação não deve acusar erro).
     const expiryMessage = expiryError(
       expiry,
-      isUpdate ? existing.expiresAt : undefined,
+      existing ? existing.expiresAt : undefined,
       now,
     );
     if (expiryMessage) errors.push(expiryMessage);

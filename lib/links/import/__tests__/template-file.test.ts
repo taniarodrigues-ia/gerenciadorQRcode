@@ -9,7 +9,7 @@ import {
 describe("modelo de importação", () => {
   it("CSV tem as colunas e a linha de exemplo", () => {
     expect(buildImportTemplateCsv()).toBe(
-      "﻿titulo;slug;destino;tags;expira\r\nLink de exemplo;link-exemplo;https://exemplo.com;Marketing;31/12/2026 18:00\r\n",
+      "﻿titulo;slug;destino;tags;expira\r\nLink de exemplo;link-exemplo;https://exemplo.com;Marketing;31/12/2030 18:00\r\n",
     );
   });
 
@@ -22,7 +22,7 @@ describe("modelo de importação", () => {
         slug: "link-exemplo",
         destino: "https://exemplo.com",
         tags: "Marketing",
-        expira: "31/12/2026 18:00",
+        expira: "31/12/2030 18:00",
       },
     ]);
   });

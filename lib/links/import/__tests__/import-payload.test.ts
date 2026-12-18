@@ -64,6 +64,13 @@ describe("buildImportPayload", () => {
     expect(rows[0].tags).toBeNull();
   });
 
+  it("update com título vazio mantém o título atual", () => {
+    const { rows } = buildImportPayload([
+      evaluated({ status: "update", existing, title: "  " }),
+    ]);
+    expect(rows[0].title).toBeNull();
+  });
+
   it("novo com células vazias fica sem tags e sem expiração; destino normalizado", () => {
     const { rows } = buildImportPayload([evaluated()]);
     expect(rows[0]).toMatchObject({

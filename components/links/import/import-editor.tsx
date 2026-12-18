@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2Icon } from "lucide-react";
 import { lookupImportData } from "@/app/actions/import-links-lookup";
 import { importLinks } from "@/app/actions/import-links";
@@ -71,19 +71,20 @@ export function ImportEditor({ initialDraft, onImported }: ImportEditorProps) {
     total: number;
   } | null>(null);
 
+  // Consulta só ao abrir o arquivo; slugs editados consultam em commitSlug.
+  const initialSlugsRef = useRef(initialDraft.rows.map((row) => row.slug));
+
   useEffect(() => {
     let alive = true;
-    lookupImportData(initialDraft.rows.map((row) => row.slug)).then(
-      (result) => {
-        if (!alive) return;
-        if (result.ok) setLookup(result.lookup);
-        else setLookupError(result.message);
-      },
-    );
+    lookupImportData(initialSlugsRef.current).then((result) => {
+      if (!alive) return;
+      if (result.ok) setLookup(result.lookup);
+      else setLookupError(result.message);
+    });
     return () => {
       alive = false;
     };
-  }, [initialDraft.rows]);
+  }, []);
 
   const evaluated = useMemo(
     () =>
@@ -120,6 +121,18 @@ export function ImportEditor({ initialDraft, onImported }: ImportEditorProps) {
       ...draft,
       rows: draft.rows.map((row) =>
         row.id === id ? { ...row, ...patch } : row,
+      ),
+    });
+  }
+
+  function confirmAllUpdates() {
+    if (!lookup) return;
+    commit({
+      ...draft,
+      rows: draft.rows.map((row) =>
+        !row.ignored && row.slug in lookup.existingBySlug
+          ? { ...row, updateConfirmed: true }
+          : row,
       ),
     });
   }
@@ -254,6 +267,11 @@ export function ImportEditor({ initialDraft, onImported }: ImportEditorProps) {
             </span>
           </button>
         ))}
+        {lookup && counts.conflict > 0 ? (
+          <Button size="sm" variant="outline" onClick={confirmAllUpdates}>
+            Atualizar todos os existentes ({counts.conflict})
+          </Button>
+        ) : null}
         {!lookup && !lookupError ? (
           <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <Loader2Icon className="size-3.5 animate-spin" />

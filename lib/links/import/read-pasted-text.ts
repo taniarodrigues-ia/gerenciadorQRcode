@@ -10,5 +10,15 @@ export function readPastedText(text: string): ImportTableResult {
       message: "Cole as linhas da planilha antes de continuar.",
     };
   }
-  return tableToRecords(parseCsv(text), { allowHeaderless: true });
+  const table = parseCsv(text);
+  const result = tableToRecords(table, { allowHeaderless: true });
+  // Sem cabeçalho, precisa ao menos de titulo, slug e destino (ordem do modelo).
+  if (result.ok && result.headerless && table.every((row) => row.length < 3)) {
+    return {
+      ok: false,
+      message:
+        "Não reconheci as colunas. Copie também o cabeçalho (titulo, slug, destino, tags, expira).",
+    };
+  }
+  return result;
 }

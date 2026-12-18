@@ -28,6 +28,14 @@ describe("readPastedText", () => {
     expect(result.ok && result.headerless).toBe(true);
   });
 
+  it("sem cabeçalho e com menos de 3 colunas, pede o cabeçalho", () => {
+    expect(readPastedText("só uma coluna\noutra linha")).toEqual({
+      ok: false,
+      message:
+        "Não reconheci as colunas. Copie também o cabeçalho (titulo, slug, destino, tags, expira).",
+    });
+  });
+
   it("recusa texto vazio", () => {
     expect(readPastedText("   \n ")).toEqual({
       ok: false,

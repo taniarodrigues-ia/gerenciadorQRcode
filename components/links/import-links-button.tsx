@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import {
+  ClipboardPasteIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
   FolderOpenIcon,
@@ -19,9 +21,12 @@ import {
   downloadImportTemplate,
   useImportFilePicker,
 } from "@/components/links/import/use-import-file-picker";
+import { PasteDataDialog } from "@/components/links/import/paste-data-dialog";
 
 export function ImportLinksButton() {
-  const { reading, input, openPicker } = useImportFilePicker();
+  const { reading, input, openPicker, importPastedText } =
+    useImportFilePicker();
+  const [pasteOpen, setPasteOpen] = useState(false);
 
   return (
     <>
@@ -44,6 +49,10 @@ export function ImportLinksButton() {
             <FolderOpenIcon />
             Escolher arquivo (CSV ou Excel)…
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setPasteOpen(true)}>
+            <ClipboardPasteIcon />
+            Colar dados
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => downloadImportTemplate("csv")}>
             <FileTextIcon />
@@ -55,6 +64,11 @@ export function ImportLinksButton() {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <PasteDataDialog
+        open={pasteOpen}
+        onOpenChange={setPasteOpen}
+        onSubmit={importPastedText}
+      />
     </>
   );
 }

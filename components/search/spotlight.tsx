@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import {
   CirclePlusIcon,
   LayoutDashboardIcon,
+  TagsIcon,
   Link2Icon,
   ListIcon,
   Loader2Icon,
@@ -331,6 +332,10 @@ function SpotlightDialog({
               <CommandItem value="nav:links" onSelect={() => go("/links")}>
                 <ListIcon className="text-muted-foreground" />
                 <span>Ir para Links</span>
+              </CommandItem>
+              <CommandItem value="nav:tags" onSelect={() => go("/tags")}>
+                <TagsIcon className="text-muted-foreground" />
+                <span>Ir para Tags</span>
               </CommandItem>
               <CommandItem
                 value="nav:dashboard"

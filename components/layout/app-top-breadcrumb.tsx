@@ -60,6 +60,12 @@ export function AppTopBreadcrumb() {
               </BreadcrumbPage>
             </BreadcrumbItem>
           )
+        ) : pathname === "/tags" ? (
+          <BreadcrumbItem className="min-w-0">
+            <BreadcrumbPage className="truncate font-medium">
+              Tags
+            </BreadcrumbPage>
+          </BreadcrumbItem>
         ) : pathname !== "/dashboard" ? (
           <BreadcrumbItem className="min-w-0">
             <BreadcrumbPage className="truncate font-medium">

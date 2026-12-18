@@ -284,7 +284,7 @@ export function LinksList({
       <Card
         className={cn(
           elevatedAccentCardClassName(),
-          "mb-4 ring-0 !overflow-visible [--card-spacing:--spacing(6)]",
+          "relative z-20 mb-4 ring-0 !overflow-visible [--card-spacing:--spacing(6)]",
         )}
         aria-label="Buscar links e filtrar por tag"
       >

@@ -24,7 +24,16 @@ import type {
 import { dashboardChartCardClassName } from "@/lib/hover-surfaces";
 import { cn } from "@/lib/utils";
 import { useChartThemeKey } from "@/hooks/use-chart-theme-key";
-import { CopyChartImageButton } from "@/components/dashboard/copy-chart-image-button";
+import {
+  CHART_CAPTURE_IGNORE_ATTR,
+  CopyChartImageButton,
+} from "@/components/dashboard/copy-chart-image-button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  saveCreatedChartType,
+  useCreatedChartType,
+} from "@/lib/dashboard/created-chart-type";
+import { ChartColumnIcon, ChartLineIcon } from "lucide-react";
 import { useId, useMemo, useRef, type ReactNode } from "react";
 import {
   Area,
@@ -62,6 +71,8 @@ const statusChartConfig = {
   },
 } satisfies ChartConfig;
 
+const CREATED_CHART_MARGIN = { top: 8, right: 8, left: 0, bottom: 0 };
+
 const tagsChartConfig = {
   count: {
     label: "Links",
@@ -81,6 +92,44 @@ function ChartCardTitle({ children }: { children: ReactNode }) {
       <span className="dashboard-chart-card-mark" aria-hidden />
       {children}
     </CardTitle>
+  );
+}
+
+/** Alterna “Cadastros recentes” entre linha e colunas (fica fora da imagem copiada). */
+function CreatedChartTypeToggle() {
+  const chartType = useCreatedChartType();
+
+  return (
+    <ToggleGroup
+      value={[chartType]}
+      onValueChange={(next) => {
+        const picked = next[0];
+        if (picked === "line" || picked === "bar") saveCreatedChartType(picked);
+      }}
+      spacing={0}
+      variant="outline"
+      size="sm"
+      aria-label="Tipo de gráfico"
+      {...{ [CHART_CAPTURE_IGNORE_ATTR]: "" }}
+      className="shrink-0"
+    >
+      <ToggleGroupItem
+        value="line"
+        aria-label="Ver em linha"
+        title="Linha"
+        className="data-pressed:bg-primary data-pressed:text-primary-foreground"
+      >
+        <ChartLineIcon />
+      </ToggleGroupItem>
+      <ToggleGroupItem
+        value="bar"
+        aria-label="Ver em colunas"
+        title="Colunas"
+        className="data-pressed:bg-primary data-pressed:text-primary-foreground"
+      >
+        <ChartColumnIcon />
+      </ToggleGroupItem>
+    </ToggleGroup>
   );
 }
 
@@ -167,6 +216,54 @@ export function DashboardAnalyticsCharts({
 
   const areaStroke = "var(--chart-2)";
   const areaFillTop = "var(--chart-1)";
+  const createdChartType = useCreatedChartType();
+
+  // Grade, eixos e tooltip iguais nos modos linha e colunas.
+  const createdChartChrome = (
+    <>
+      <CartesianGrid
+        vertical={false}
+        strokeDasharray="4 4"
+        stroke="var(--dashboard-chart-grid-stroke, var(--border))"
+      />
+      <XAxis
+        dataKey="label"
+        tickLine={false}
+        axisLine={false}
+        tickMargin={8}
+        minTickGap={20}
+        interval="preserveStartEnd"
+      />
+      <YAxis
+        tickLine={false}
+        axisLine={false}
+        width="auto"
+        tickMargin={4}
+        allowDecimals={false}
+        tick={{ fontSize: 11 }}
+      />
+      <ChartTooltip
+        content={
+          <ChartTooltipContent
+            labelFormatter={(_, payload) => {
+              const point = payload?.[0]?.payload as
+                LinksCreatedDailyPoint | undefined;
+              return point?.day
+                ? new Date(`${point.day}T12:00:00Z`).toLocaleDateString(
+                    "pt-BR",
+                    {
+                      weekday: "short",
+                      day: "2-digit",
+                      month: "short",
+                    },
+                  )
+                : "";
+            }}
+          />
+        }
+      />
+    </>
+  );
 
   return (
     <>
@@ -190,7 +287,8 @@ export function DashboardAnalyticsCharts({
               </span>{" "}
               no período
             </CardDescription>
-            <CardAction>
+            <CardAction className="flex items-center gap-1">
+              <CreatedChartTypeToggle />
               <CopyChartImageButton
                 targetRef={createdCardRef}
                 chartName="Cadastros recentes"
@@ -206,81 +304,58 @@ export function DashboardAnalyticsCharts({
                 config={createdChartConfig}
                 className="aspect-auto h-[min(240px,42vw)] w-full max-h-[260px]"
               >
-                <AreaChart
-                  accessibilityLayer
-                  data={linksCreatedDaily}
-                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                >
-                  <defs>
-                    <linearGradient
-                      id={areaGradientId}
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
-                      <stop
-                        offset="0%"
-                        stopColor={areaFillTop}
-                        stopOpacity={0.45}
-                      />
-                      <stop
-                        offset="100%"
-                        stopColor={areaFillTop}
-                        stopOpacity={0.03}
-                      />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid
-                    vertical={false}
-                    strokeDasharray="4 4"
-                    stroke="var(--dashboard-chart-grid-stroke, var(--border))"
-                  />
-                  <XAxis
-                    dataKey="label"
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    minTickGap={20}
-                    interval="preserveStartEnd"
-                  />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    width="auto"
-                    tickMargin={4}
-                    allowDecimals={false}
-                    tick={{ fontSize: 11 }}
-                  />
-                  <ChartTooltip
-                    content={
-                      <ChartTooltipContent
-                        labelFormatter={(_, payload) => {
-                          const point = payload?.[0]?.payload as
-                            LinksCreatedDailyPoint | undefined;
-                          return point?.day
-                            ? new Date(
-                                `${point.day}T12:00:00Z`,
-                              ).toLocaleDateString("pt-BR", {
-                                weekday: "short",
-                                day: "2-digit",
-                                month: "short",
-                              })
-                            : "";
-                        }}
-                      />
-                    }
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="count"
-                    stroke={areaStroke}
-                    strokeWidth={2}
-                    fill={`url(#${areaGradientId})`}
-                    dot={false}
-                    activeDot={{ r: 4, fill: areaStroke, strokeWidth: 0 }}
-                  />
-                </AreaChart>
+                {createdChartType === "bar" ? (
+                  <BarChart
+                    accessibilityLayer
+                    data={linksCreatedDaily}
+                    margin={CREATED_CHART_MARGIN}
+                  >
+                    {createdChartChrome}
+                    <Bar
+                      dataKey="count"
+                      fill={areaStroke}
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={28}
+                    />
+                  </BarChart>
+                ) : (
+                  <AreaChart
+                    accessibilityLayer
+                    data={linksCreatedDaily}
+                    margin={CREATED_CHART_MARGIN}
+                  >
+                    <defs>
+                      <linearGradient
+                        id={areaGradientId}
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="0%"
+                          stopColor={areaFillTop}
+                          stopOpacity={0.45}
+                        />
+                        <stop
+                          offset="100%"
+                          stopColor={areaFillTop}
+                          stopOpacity={0.03}
+                        />
+                      </linearGradient>
+                    </defs>
+                    {createdChartChrome}
+                    <Area
+                      type="monotone"
+                      dataKey="count"
+                      stroke={areaStroke}
+                      strokeWidth={2}
+                      fill={`url(#${areaGradientId})`}
+                      dot={false}
+                      activeDot={{ r: 4, fill: areaStroke, strokeWidth: 0 }}
+                    />
+                  </AreaChart>
+                )}
               </ChartContainer>
             )}
           </CardContent>

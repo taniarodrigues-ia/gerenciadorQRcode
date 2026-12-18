@@ -4,21 +4,13 @@ import type {
   LinksCreatedDailyPoint,
   TopTagSlice,
 } from "@/lib/dashboard/chart-types";
+import { formatDayLabel } from "@/lib/dashboard/day-label";
 import { createClient } from "@/lib/supabase/server";
+
+export { formatDayLabel };
 
 export { DASHBOARD_CREATED_CHART_DAYS };
 export type { LinkStatusSlice, LinksCreatedDailyPoint, TopTagSlice };
-
-const ptDayFormatter = new Intl.DateTimeFormat("pt-BR", {
-  day: "2-digit",
-  month: "short",
-});
-
-function formatDayLabel(isoDay: string): string {
-  const [year, month, day] = isoDay.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return ptDayFormatter.format(date);
-}
 
 function utcDayKey(isoTimestamp: string): string {
   return isoTimestamp.slice(0, 10);
@@ -130,7 +122,7 @@ async function fetchTopTagsFallback(limit = 8): Promise<TopTagSlice[]> {
   return [...counts.entries()]
     .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR"))
     .slice(0, Math.max(limit, 1))
-    .map(([tagName, count]) => ({ tagName, count }));
+    .map(([tagName, count]) => ({ tagId: null, tagName, count }));
 }
 
 export async function fetchLinksCreatedDaily(
@@ -167,6 +159,7 @@ export async function fetchTopTags(limit = 8): Promise<TopTagSlice[]> {
 
   if (!error && data) {
     return data.map((row) => ({
+      tagId: null,
       tagName: row.tag_name,
       count: Number(row.link_count),
     }));

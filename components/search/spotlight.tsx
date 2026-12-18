@@ -8,10 +8,10 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
+import { useIsApplePlatform } from "@/hooks/use-is-apple-platform";
 import {
   CirclePlusIcon,
   LayoutDashboardIcon,
@@ -61,20 +61,6 @@ export function useSpotlight() {
     throw new Error("useSpotlight deve ser usado dentro de SpotlightProvider");
   }
   return value;
-}
-
-function subscribeNothing() {
-  return () => {};
-}
-
-/** true no macOS/iOS (mostra ⌘); no servidor assume Ctrl para evitar divergência. */
-function useIsApplePlatform() {
-  return useSyncExternalStore(
-    subscribeNothing,
-    () =>
-      /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent),
-    () => false,
-  );
 }
 
 function Kbd({

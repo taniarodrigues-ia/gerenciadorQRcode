@@ -94,6 +94,17 @@ export type Database = {
         Args: { p_days?: number };
         Returns: { day: string; link_count: number }[];
       };
+      dashboard_filtered_stats: {
+        Args: {
+          p_days?: number;
+          p_filter_days?: string[] | null;
+          p_statuses?: string[] | null;
+          p_tag_ids?: string[] | null;
+          p_tags_limit?: number;
+          p_recent_limit?: number;
+        };
+        Returns: Json;
+      };
       dashboard_top_tags: {
         Args: { p_limit?: number };
         Returns: { tag_name: string; link_count: number }[];

@@ -11,6 +11,8 @@ export type LinkStatusSlice = {
 };
 
 export type TopTagSlice = {
+  /** null quando vem da consulta antiga (sem filtro cruzado). */
+  tagId: string | null;
   tagName: string;
   count: number;
 };

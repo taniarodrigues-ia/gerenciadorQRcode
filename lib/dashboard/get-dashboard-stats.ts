@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import {
   buildLinkStatusSlices,
   DASHBOARD_CREATED_CHART_DAYS,
@@ -23,6 +24,9 @@ export type DashboardStats = {
 };
 
 export async function getDashboardStats(): Promise<DashboardStats> {
+  // Os números dependem do horário atual (expirados, últimos 30 dias):
+  // io() tira este trecho da pré-renderização e o calcula a cada visita.
+  await io();
   const supabase = await createClient();
   const now = new Date().toISOString();
 

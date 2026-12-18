@@ -7,6 +7,7 @@ import {
   LayoutDashboardIcon,
   Link2Icon,
   QrCodeIcon,
+  TagsIcon,
 } from "lucide-react";
 import {
   Sidebar,
@@ -43,6 +44,11 @@ const mainNav = [
     href: "/links/new",
     icon: CirclePlusIcon,
   },
+  {
+    title: "Tags",
+    href: "/tags",
+    icon: TagsIcon,
+  },
 ] as const;
 
 function isNavItemActive(
@@ -54,6 +60,9 @@ function isNavItemActive(
   }
   if (title === "Novo link") {
     return pathname === "/links/new";
+  }
+  if (title === "Tags") {
+    return pathname === "/tags" || pathname.startsWith("/tags/");
   }
   return (
     (pathname === "/links" || pathname.startsWith("/links/")) &&

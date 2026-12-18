@@ -33,7 +33,7 @@ function fixVercelPreviewHostname(hostname: string): string {
   return hostname;
 }
 
-function normalizeDestinationUrl(value: string): string {
+export function normalizeDestinationUrl(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return trimmed;
 

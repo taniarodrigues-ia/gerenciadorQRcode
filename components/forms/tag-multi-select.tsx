@@ -181,7 +181,6 @@ export function TagMultiSelect({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={listId}
-          aria-invalid={Boolean(error)}
           aria-describedby={error ? `${listId}-error` : undefined}
           onClick={() => setOpen((current) => !current)}
           className={cn(

@@ -4,6 +4,10 @@ import {
   DashboardFilterBar,
   DashboardFiltersProvider,
 } from "@/components/dashboard/dashboard-filters";
+import {
+  DASHBOARD_PDF_REGION_ID,
+  DownloadDashboardPdfButton,
+} from "@/components/dashboard/download-dashboard-pdf-button";
 import { hasDashboardFilters } from "@/lib/dashboard/dashboard-filters";
 import { PageIntro } from "@/components/layout/page-intro";
 import { Badge } from "@/components/ui/badge";
@@ -164,62 +168,67 @@ export function DashboardView({ stats }: DashboardViewProps) {
           title="Dashboard"
           description="Visão geral dos seus links encurtados, QR Codes e expirações."
           actions={
-            <Button
-              size="lg"
-              nativeButton={false}
-              render={<Link href="/links/new" />}
-            >
-              <PlusIcon className="size-4" />
-              Novo link
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <DownloadDashboardPdfButton tagNames={stats.filterTagNames} />
+              <Button
+                size="lg"
+                nativeButton={false}
+                render={<Link href="/links/new" />}
+              >
+                <PlusIcon className="size-4" />
+                Novo link
+              </Button>
+            </div>
           }
         />
 
         <DashboardFilterBar tagNames={stats.filterTagNames} />
 
-        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-          <StatCard
-            title="Total de links"
-            description="Links encurtados cadastrados"
-            value={stats.totalLinks}
-            icon={Link2Icon}
-            href="/links"
-          />
-          <StatCard
-            title="Ativos"
-            description="Disponíveis para acesso"
-            value={stats.activeCount}
-            icon={SparklesIcon}
-            href="/links"
-            footnote={percentOfTotal(stats.activeCount, stats.totalLinks)}
-          />
-          <StatCard
-            title="Com expiração"
-            description="Links com data limite"
-            value={stats.withExpirationCount}
-            icon={ClockIcon}
-            href="/links"
-            footnote={percentOfTotal(
-              stats.withExpirationCount,
-              stats.totalLinks,
-            )}
-          />
-          <StatCard
-            title="Expirados"
-            description="QR codes inativos"
-            value={stats.expiredCount}
-            icon={AlertTriangleIcon}
-            href="/links"
-            footnote={percentOfTotal(stats.expiredCount, stats.totalLinks)}
-            alertTone
+        <div id={DASHBOARD_PDF_REGION_ID}>
+          <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            <StatCard
+              title="Total de links"
+              description="Links encurtados cadastrados"
+              value={stats.totalLinks}
+              icon={Link2Icon}
+              href="/links"
+            />
+            <StatCard
+              title="Ativos"
+              description="Disponíveis para acesso"
+              value={stats.activeCount}
+              icon={SparklesIcon}
+              href="/links"
+              footnote={percentOfTotal(stats.activeCount, stats.totalLinks)}
+            />
+            <StatCard
+              title="Com expiração"
+              description="Links com data limite"
+              value={stats.withExpirationCount}
+              icon={ClockIcon}
+              href="/links"
+              footnote={percentOfTotal(
+                stats.withExpirationCount,
+                stats.totalLinks,
+              )}
+            />
+            <StatCard
+              title="Expirados"
+              description="QR codes inativos"
+              value={stats.expiredCount}
+              icon={AlertTriangleIcon}
+              href="/links"
+              footnote={percentOfTotal(stats.expiredCount, stats.totalLinks)}
+              alertTone
+            />
+          </div>
+
+          <DashboardAnalyticsCharts
+            linksCreatedDaily={stats.linksCreatedDaily}
+            linkStatusSlices={stats.linkStatusSlices}
+            topTags={stats.topTags}
           />
         </div>
-
-        <DashboardAnalyticsCharts
-          linksCreatedDaily={stats.linksCreatedDaily}
-          linkStatusSlices={stats.linkStatusSlices}
-          topTags={stats.topTags}
-        />
 
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(17.5rem,20rem)] lg:gap-5">
           <Card

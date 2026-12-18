@@ -34,6 +34,20 @@ describe("parseCsv", () => {
     expect(parseCsv('t\n"diz ""oi"""')).toEqual([["t"], ['diz "oi"']]);
   });
 
+  it("detecta tabulação (dados copiados de planilha)", () => {
+    expect(parseCsv("a\tb\n1\t2")).toEqual([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+  });
+
+  it("mantém vírgula dentro da célula quando o separador é tabulação", () => {
+    expect(parseCsv("t\ttags\nX\tVendas, Promoção")[1]).toEqual([
+      "X",
+      "Vendas, Promoção",
+    ]);
+  });
+
   it("remove o BOM inicial", () => {
     expect(parseCsv("﻿titulo;slug")[0][0]).toBe("titulo");
   });

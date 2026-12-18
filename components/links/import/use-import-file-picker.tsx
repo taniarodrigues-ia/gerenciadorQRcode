@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { saveImportDraft } from "@/lib/links/import/draft-storage";
 import { recordsToImportRows } from "@/lib/links/import/normalize";
 import { readImportFile } from "@/lib/links/import/read-import-file";
+import { readPastedText } from "@/lib/links/import/read-pasted-text";
+import type { RawImportRecord } from "@/lib/links/import/types";
 import { toast } from "@/lib/toast";
 
 export const IMPORT_TEMPLATE_URL = {
@@ -18,6 +20,26 @@ export function useImportFilePicker() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
 
+  function openPreview(fileName: string, records: RawImportRecord[]) {
+    saveImportDraft({
+      id: crypto.randomUUID(),
+      fileName,
+      rows: recordsToImportRows(records),
+      tagDecisions: {},
+    });
+    router.push("/links/importar");
+  }
+
+  /** Lê o texto colado; devolve a mensagem de erro ou abre a prévia. */
+  function importPastedText(text: string): string | null {
+    const result = readPastedText(text);
+    if (!result.ok) return result.message;
+    if (result.headerless)
+      toast.info("Sem cabeçalho: usamos a ordem do modelo");
+    openPreview("Dados colados", result.records);
+    return null;
+  }
+
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setReading(true);
@@ -28,13 +50,7 @@ export function useImportFilePicker() {
       toast.error(result.message);
       return;
     }
-    saveImportDraft({
-      id: crypto.randomUUID(),
-      fileName: file.name,
-      rows: recordsToImportRows(result.records),
-      tagDecisions: {},
-    });
-    router.push("/links/importar");
+    openPreview(file.name, result.records);
   }
 
   const input = (
@@ -53,6 +69,7 @@ export function useImportFilePicker() {
     reading,
     input,
     openPicker: () => inputRef.current?.click(),
+    importPastedText,
   };
 }
 

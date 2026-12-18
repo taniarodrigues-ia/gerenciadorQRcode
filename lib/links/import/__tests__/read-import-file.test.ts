@@ -29,6 +29,7 @@ describe("readImportFile", () => {
 
     expect(await readImportFile(file)).toEqual({
       ok: true,
+      headerless: false,
       records: [
         {
           line: 2,

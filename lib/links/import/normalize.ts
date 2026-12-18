@@ -39,9 +39,9 @@ export function splitImportTags(raw: string): string[] {
   return tags;
 }
 
-const EXPIRY_PATTERN = /^(\d{2})\/(\d{2})\/(\d{4}),?\s+(\d{2}):(\d{2})$/;
+const EXPIRY_PATTERN = /^(\d{2})\/(\d{2})\/(\d{4})(?:,?\s+(\d{2}):(\d{2}))?$/;
 
-/** `dd/mm/aaaa hh:mm` no fuso do navegador; "Sem expiração" = sem data. */
+/** `dd/mm/aaaa hh:mm` (sem hora = 23:59) no fuso do navegador; "Sem expiração" = sem data. */
 export function parseImportExpiry(raw: string): ParsedExpiry {
   const value = raw.trim();
   if (!value) return { kind: "empty" };
@@ -49,7 +49,9 @@ export function parseImportExpiry(raw: string): ParsedExpiry {
 
   const match = EXPIRY_PATTERN.exec(value);
   if (!match) return { kind: "invalid" };
-  const [day, month, year, hour, minute] = match.slice(1).map(Number);
+  const [day, month, year] = match.slice(1, 4).map(Number);
+  const hour = match[4] === undefined ? 23 : Number(match[4]);
+  const minute = match[5] === undefined ? 59 : Number(match[5]);
   if (hour > 23 || minute > 59) return { kind: "invalid" };
 
   const date = new Date(year, month - 1, day, hour, minute);

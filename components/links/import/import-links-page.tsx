@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {
+  ClipboardPasteIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
   FolderOpenIcon,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import { PageIntro } from "@/components/layout/page-intro";
 import { Button } from "@/components/ui/button";
+import { PasteDataDialog } from "@/components/links/import/paste-data-dialog";
 import { ImportEditor } from "@/components/links/import/import-editor";
 import {
   ImportResult,
@@ -41,10 +43,16 @@ export function ImportLinksPage() {
   const draft = useMemo(() => parseImportDraft(raw), [raw]);
   const [result, setResult] = useState<ImportSummaryResult | null>(null);
   const picker = useImportFilePicker();
+  const [pasteOpen, setPasteOpen] = useState(false);
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8">
       {picker.input}
+      <PasteDataDialog
+        open={pasteOpen}
+        onOpenChange={setPasteOpen}
+        onSubmit={picker.importPastedText}
+      />
       <PageIntro
         title="Importar links"
         description="Revise as linhas do arquivo antes de gravar. Nada é salvo até você confirmar."
@@ -84,9 +92,9 @@ export function ImportLinksPage() {
             Escolha um arquivo para importar
           </h2>
           <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-            Use um arquivo .csv ou .xlsx com as colunas titulo, slug, destino,
-            tags e expira (dd/mm/aaaa hh:mm, opcional). Várias tags vão
-            separadas por vírgula.
+            Use um arquivo .csv ou .xlsx, ou cole as linhas da planilha, com as
+            colunas titulo, slug, destino, tags e expira (dd/mm/aaaa hh:mm,
+            opcional). Várias tags vão separadas por vírgula.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button onClick={picker.openPicker} disabled={picker.reading}>
@@ -96,6 +104,10 @@ export function ImportLinksPage() {
                 <FolderOpenIcon className="size-4" />
               )}
               {picker.reading ? "Lendo…" : "Escolher arquivo"}
+            </Button>
+            <Button variant="outline" onClick={() => setPasteOpen(true)}>
+              <ClipboardPasteIcon className="size-4" />
+              Colar dados
             </Button>
             <Button
               variant="outline"

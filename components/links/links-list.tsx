@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LinksListViewToggle } from "@/components/links/links-list-view-toggle";
+import { ImportLinksButton } from "@/components/links/import-links-button";
 import { ExportLinksButton } from "@/components/links/export-links-button";
 import { LinksBulkActionsBar } from "@/components/links/links-bulk-actions";
 import { LinkSelectAllCheckbox } from "@/components/links/link-select-checkbox";
@@ -290,6 +291,7 @@ export function LinksList({
       >
         <CardContent className="space-y-4 overflow-visible">
           <div className="flex flex-wrap items-end justify-end gap-3">
+            <ImportLinksButton />
             <ExportLinksButton
               searchQuery={committedSearchQuery}
               tagFilterIds={committedTagFilterIds}

@@ -11,11 +11,15 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
+const LINKS_SUBPAGES: Record<string, string> = {
+  "/links/new": "Novo link",
+  "/links/importar": "Importar links",
+};
+
 export function AppTopBreadcrumb() {
   const pathname = usePathname();
-  const novoLinkAtivo = pathname === "/links/new";
-  const emLinks =
-    pathname === "/links" || pathname.startsWith("/links/") || novoLinkAtivo;
+  const subPaginaLinks = LINKS_SUBPAGES[pathname] ?? null;
+  const emLinks = pathname === "/links" || pathname.startsWith("/links/");
 
   return (
     <Breadcrumb className="min-w-0 flex-1">
@@ -36,7 +40,7 @@ export function AppTopBreadcrumb() {
         )}
 
         {emLinks ? (
-          novoLinkAtivo ? (
+          subPaginaLinks ? (
             <>
               <BreadcrumbItem className="min-w-0">
                 <BreadcrumbLink
@@ -49,7 +53,7 @@ export function AppTopBreadcrumb() {
               <BreadcrumbSeparator />
               <BreadcrumbItem className="min-w-0">
                 <BreadcrumbPage className="truncate font-medium">
-                  Novo link
+                  {subPaginaLinks}
                 </BreadcrumbPage>
               </BreadcrumbItem>
             </>

@@ -34,6 +34,12 @@ import {
   useCreatedChartType,
 } from "@/lib/dashboard/created-chart-type";
 import { ChartColumnIcon, ChartLineIcon } from "lucide-react";
+import { useDashboardFilters } from "@/components/dashboard/dashboard-filters";
+import {
+  isAdditiveClick,
+  type DashboardFilterDimension,
+} from "@/lib/dashboard/dashboard-filters";
+import type { MouseHandlerDataParam } from "recharts";
 import { useId, useMemo, useRef, type ReactNode } from "react";
 import {
   Area,
@@ -45,6 +51,7 @@ import {
   Label,
   Pie,
   PieChart,
+  ReferenceLine,
   XAxis,
   YAxis,
 } from "recharts";
@@ -72,6 +79,17 @@ const statusChartConfig = {
 } satisfies ChartConfig;
 
 const CREATED_CHART_MARGIN = { top: 8, right: 8, left: 0, bottom: 0 };
+
+/** Itens não escolhidos ficam apagados quando a dimensão tem seleção (como no Power BI). */
+const DIMMED_OPACITY = 0.3;
+
+/** Índice do ponto clicado num gráfico de categorias (dia ou tag). */
+function clickedIndex(state: MouseHandlerDataParam): number | null {
+  const raw = state.activeTooltipIndex ?? state.activeIndex;
+  if (raw === undefined || raw === null) return null;
+  const index = Number(raw);
+  return Number.isInteger(index) && index >= 0 ? index : null;
+}
 
 const tagsChartConfig = {
   count: {
@@ -191,9 +209,42 @@ export function DashboardAnalyticsCharts({
   const tagsCardRef = useRef<HTMLDivElement>(null);
 
   const tagsChartData = topTags.map((tag) => ({
+    tagId: tag.tagId,
     tag: tag.tagName,
     count: tag.count,
   }));
+
+  const crossFilter = useDashboardFilters();
+  const clickableClass = crossFilter.enabled
+    ? "cursor-pointer [&_.recharts-surface]:cursor-pointer"
+    : undefined;
+  const opacityFor = (dimension: DashboardFilterDimension, value: string) =>
+    crossFilter.hasSelection(dimension) &&
+    !crossFilter.isSelected(dimension, value)
+      ? DIMMED_OPACITY
+      : 1;
+
+  const handleDayClick = (
+    state: MouseHandlerDataParam,
+    event: React.MouseEvent,
+  ) => {
+    const index = clickedIndex(state);
+    const point = index === null ? undefined : linksCreatedDaily[index];
+    if (point) crossFilter.select("days", point.day, isAdditiveClick(event));
+  };
+
+  const handleTagClick = (
+    state: MouseHandlerDataParam,
+    event: React.MouseEvent,
+  ) => {
+    const index = clickedIndex(state);
+    const tagId = index === null ? null : tagsChartData[index]?.tagId;
+    if (tagId) crossFilter.select("tagIds", tagId, isAdditiveClick(event));
+  };
+
+  const selectedDayLabels = linksCreatedDaily
+    .filter((point) => crossFilter.isSelected("days", point.day))
+    .map((point) => point.label);
 
   const statusTotal = linkStatusSlices.reduce(
     (sum, slice) => sum + slice.value,
@@ -302,13 +353,17 @@ export function DashboardAnalyticsCharts({
               <ChartContainer
                 key={`created-${chartThemeKey}`}
                 config={createdChartConfig}
-                className="aspect-auto h-[min(240px,42vw)] w-full max-h-[260px]"
+                className={cn(
+                  "aspect-auto h-[min(240px,42vw)] w-full max-h-[260px]",
+                  clickableClass,
+                )}
               >
                 {createdChartType === "bar" ? (
                   <BarChart
                     accessibilityLayer
                     data={linksCreatedDaily}
                     margin={CREATED_CHART_MARGIN}
+                    onClick={handleDayClick}
                   >
                     {createdChartChrome}
                     <Bar
@@ -316,13 +371,21 @@ export function DashboardAnalyticsCharts({
                       fill={areaStroke}
                       radius={[4, 4, 0, 0]}
                       maxBarSize={28}
-                    />
+                    >
+                      {linksCreatedDaily.map((point) => (
+                        <Cell
+                          key={point.day}
+                          fillOpacity={opacityFor("days", point.day)}
+                        />
+                      ))}
+                    </Bar>
                   </BarChart>
                 ) : (
                   <AreaChart
                     accessibilityLayer
                     data={linksCreatedDaily}
                     margin={CREATED_CHART_MARGIN}
+                    onClick={handleDayClick}
                   >
                     <defs>
                       <linearGradient
@@ -354,6 +417,15 @@ export function DashboardAnalyticsCharts({
                       dot={false}
                       activeDot={{ r: 4, fill: areaStroke, strokeWidth: 0 }}
                     />
+                    {selectedDayLabels.map((label) => (
+                      <ReferenceLine
+                        key={label}
+                        x={label}
+                        stroke={areaStroke}
+                        strokeWidth={2}
+                        strokeDasharray="3 3"
+                      />
+                    ))}
                   </AreaChart>
                 )}
               </ChartContainer>
@@ -387,7 +459,10 @@ export function DashboardAnalyticsCharts({
               <ChartContainer
                 key={`status-${chartThemeKey}`}
                 config={statusChartConfig}
-                className="mx-auto aspect-square h-[min(220px,70vw)] max-h-[240px] w-full"
+                className={cn(
+                  "mx-auto aspect-square h-[min(220px,70vw)] max-h-[240px] w-full",
+                  clickableClass,
+                )}
               >
                 <PieChart>
                   <ChartTooltip
@@ -402,11 +477,22 @@ export function DashboardAnalyticsCharts({
                     paddingAngle={3}
                     stroke="var(--dashboard-chart-card-bg, var(--card))"
                     strokeWidth={3}
+                    onClick={(_, index, event) => {
+                      const slice = linkStatusSlices[index];
+                      if (slice) {
+                        crossFilter.select(
+                          "statuses",
+                          slice.status,
+                          isAdditiveClick(event),
+                        );
+                      }
+                    }}
                   >
                     {linkStatusSlices.map((slice) => (
                       <Cell
                         key={slice.status}
                         fill={statusFills[slice.status]}
+                        fillOpacity={opacityFor("statuses", slice.status)}
                       />
                     ))}
                     <Label
@@ -426,20 +512,38 @@ export function DashboardAnalyticsCharts({
                 {linkStatusSlices.map((slice) => (
                   <li
                     key={slice.status}
-                    className="dashboard-chart-legend-row flex items-center justify-between gap-2 border-b pb-2 last:border-0 last:pb-0"
+                    className="dashboard-chart-legend-row border-b pb-2 last:border-0 last:pb-0"
                   >
-                    <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                      <span
-                        className="size-2.5 shrink-0 rounded-full"
-                        style={{
-                          backgroundColor: statusFills[slice.status],
-                        }}
-                      />
-                      <span className="truncate">{slice.label}</span>
-                    </span>
-                    <span className="shrink-0 tabular-nums font-semibold text-foreground">
-                      {slice.value.toLocaleString("pt-BR")}
-                    </span>
+                    <button
+                      type="button"
+                      disabled={!crossFilter.enabled}
+                      aria-pressed={crossFilter.isSelected(
+                        "statuses",
+                        slice.status,
+                      )}
+                      onClick={(event) =>
+                        crossFilter.select(
+                          "statuses",
+                          slice.status,
+                          isAdditiveClick(event),
+                        )
+                      }
+                      style={{ opacity: opacityFor("statuses", slice.status) }}
+                      className="-mx-1 flex w-[calc(100%+0.5rem)] items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left transition-[opacity,background-color] enabled:hover:bg-muted/60 disabled:cursor-default"
+                    >
+                      <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                        <span
+                          className="size-2.5 shrink-0 rounded-full"
+                          style={{
+                            backgroundColor: statusFills[slice.status],
+                          }}
+                        />
+                        <span className="truncate">{slice.label}</span>
+                      </span>
+                      <span className="shrink-0 tabular-nums font-semibold text-foreground">
+                        {slice.value.toLocaleString("pt-BR")}
+                      </span>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -474,13 +578,17 @@ export function DashboardAnalyticsCharts({
             <ChartContainer
               key={`tags-${chartThemeKey}`}
               config={tagsChartConfig}
-              className="aspect-auto h-[min(280px,50vw)] w-full max-h-[320px]"
+              className={cn(
+                "aspect-auto h-[min(280px,50vw)] w-full max-h-[320px]",
+                clickableClass,
+              )}
             >
               <BarChart
                 accessibilityLayer
                 layout="vertical"
                 data={tagsChartData}
                 margin={{ top: 4, right: 12, left: 4, bottom: 4 }}
+                onClick={handleTagClick}
               >
                 <CartesianGrid
                   horizontal={false}
@@ -502,7 +610,16 @@ export function DashboardAnalyticsCharts({
                   fill="var(--chart-3)"
                   radius={[0, 6, 6, 0]}
                   maxBarSize={20}
-                />
+                >
+                  {tagsChartData.map((row) => (
+                    <Cell
+                      key={row.tagId ?? row.tag}
+                      fillOpacity={
+                        row.tagId ? opacityFor("tagIds", row.tagId) : 1
+                      }
+                    />
+                  ))}
+                </Bar>
               </BarChart>
             </ChartContainer>
           )}

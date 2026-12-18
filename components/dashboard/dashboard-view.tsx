@@ -7,6 +7,7 @@ import {
 import { hasDashboardFilters } from "@/lib/dashboard/dashboard-filters";
 import { PageIntro } from "@/components/layout/page-intro";
 import { Badge } from "@/components/ui/badge";
+import { OdometerNumber } from "@/components/ui/odometer-number";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -102,7 +103,7 @@ function StatCard({
               isAlert ? "text-destructive" : "text-primary",
             )}
           >
-            {value.toLocaleString("pt-BR")}
+            <OdometerNumber value={value} />
           </p>
           {footnote ? (
             <p

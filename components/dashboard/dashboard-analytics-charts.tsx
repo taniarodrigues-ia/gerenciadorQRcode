@@ -49,6 +49,7 @@ import {
   CartesianGrid,
   Cell,
   Label,
+  LabelList,
   Pie,
   PieChart,
   ReferenceLine,
@@ -78,7 +79,64 @@ const statusChartConfig = {
   },
 } satisfies ChartConfig;
 
-const CREATED_CHART_MARGIN = { top: 8, right: 8, left: 0, bottom: 0 };
+const CREATED_CHART_MARGIN = { top: 22, right: 12, left: 0, bottom: 0 };
+
+const DATA_LABEL_STYLE = {
+  fill: "var(--foreground)",
+  fontSize: 11,
+  fontWeight: 600,
+} as const;
+
+/** Rótulo de dado em pt-BR; zero fica em branco para não poluir o gráfico. */
+function formatDataLabel(value: unknown): string {
+  const n = Number(value);
+  return Number.isFinite(n) && n !== 0 ? n.toLocaleString("pt-BR") : "";
+}
+
+/** Rótulo da rosca: quantidade e percentual, do lado de fora da fatia. */
+function renderStatusSliceLabel(props: {
+  cx?: number;
+  cy?: number;
+  midAngle?: number;
+  outerRadius?: number;
+  value?: number;
+  percent?: number;
+}) {
+  const { cx, cy, midAngle, outerRadius, value, percent } = props;
+  if (
+    cx == null ||
+    cy == null ||
+    midAngle == null ||
+    outerRadius == null ||
+    !value
+  ) {
+    return null;
+  }
+  const radians = (-midAngle * Math.PI) / 180;
+  const radius = outerRadius + 16;
+  const x = cx + radius * Math.cos(radians);
+  const y = cy + radius * Math.sin(radians);
+  const pct = (percent ?? 0) * 100;
+  const pctLabel =
+    pct > 0 && pct < 1
+      ? "<1%"
+      : `${pct.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%`;
+
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor={x >= cx ? "start" : "end"}
+      dominantBaseline="central"
+      {...DATA_LABEL_STYLE}
+    >
+      {value.toLocaleString("pt-BR")}
+      <tspan fill="var(--muted-foreground)" fontWeight={500}>
+        {` (${pctLabel})`}
+      </tspan>
+    </text>
+  );
+}
 
 /** Itens não escolhidos ficam apagados quando a dimensão tem seleção (como no Power BI). */
 const DIMMED_OPACITY = 0.3;
@@ -372,6 +430,13 @@ export function DashboardAnalyticsCharts({
                       radius={[4, 4, 0, 0]}
                       maxBarSize={28}
                     >
+                      <LabelList
+                        dataKey="count"
+                        position="top"
+                        offset={6}
+                        formatter={formatDataLabel}
+                        style={DATA_LABEL_STYLE}
+                      />
                       {linksCreatedDaily.map((point) => (
                         <Cell
                           key={point.day}
@@ -416,7 +481,15 @@ export function DashboardAnalyticsCharts({
                       fill={`url(#${areaGradientId})`}
                       dot={false}
                       activeDot={{ r: 4, fill: areaStroke, strokeWidth: 0 }}
-                    />
+                    >
+                      <LabelList
+                        dataKey="count"
+                        position="top"
+                        offset={8}
+                        formatter={formatDataLabel}
+                        style={DATA_LABEL_STYLE}
+                      />
+                    </Area>
                     {selectedDayLabels.map((label) => (
                       <ReferenceLine
                         key={label}
@@ -472,8 +545,10 @@ export function DashboardAnalyticsCharts({
                     data={linkStatusSlices}
                     dataKey="value"
                     nameKey="status"
-                    innerRadius="58%"
-                    outerRadius="82%"
+                    innerRadius="48%"
+                    outerRadius="68%"
+                    label={renderStatusSliceLabel}
+                    labelLine={false}
                     paddingAngle={3}
                     stroke="var(--dashboard-chart-card-bg, var(--card))"
                     strokeWidth={3}
@@ -587,7 +662,7 @@ export function DashboardAnalyticsCharts({
                 accessibilityLayer
                 layout="vertical"
                 data={tagsChartData}
-                margin={{ top: 4, right: 12, left: 4, bottom: 4 }}
+                margin={{ top: 4, right: 48, left: 4, bottom: 4 }}
                 onClick={handleTagClick}
               >
                 <CartesianGrid
@@ -611,6 +686,13 @@ export function DashboardAnalyticsCharts({
                   radius={[0, 6, 6, 0]}
                   maxBarSize={20}
                 >
+                  <LabelList
+                    dataKey="count"
+                    position="right"
+                    offset={8}
+                    formatter={formatDataLabel}
+                    style={DATA_LABEL_STYLE}
+                  />
                   {tagsChartData.map((row) => (
                     <Cell
                       key={row.tagId ?? row.tag}

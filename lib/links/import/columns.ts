@@ -37,16 +37,26 @@ export function matchImportHeader(raw: string): ImportColumnId | null {
 }
 
 /** Converte a tabela lida (1ª linha = cabeçalho) em registros da importação. */
-export function tableToRecords(table: string[][]): ImportTableResult {
-  const [header, ...body] = table;
+export function tableToRecords(
+  table: string[][],
+  options: { allowHeaderless?: boolean } = {},
+): ImportTableResult {
   const emptyMessage = "O arquivo não tem nenhuma linha para importar.";
-  if (!header) return { ok: false, message: emptyMessage };
+  if (table.length === 0) return { ok: false, message: emptyMessage };
 
   const indexById = new Map<ImportColumnId, number>();
-  header.forEach((cell, index) => {
+  table[0].forEach((cell, index) => {
     const id = matchImportHeader(cell);
     if (id && !indexById.has(id)) indexById.set(id, index);
   });
+
+  // Sem nenhum cabeçalho reconhecido: dados colados na ordem do modelo.
+  const headerless = options.allowHeaderless === true && indexById.size === 0;
+  if (headerless) {
+    IMPORT_COLUMNS.forEach((id, index) => indexById.set(id, index));
+  }
+  const body = headerless ? table : table.slice(1);
+  const firstLine = headerless ? 1 : 2;
 
   if (!indexById.has("titulo") || !indexById.has("destino")) {
     return {
@@ -58,7 +68,7 @@ export function tableToRecords(table: string[][]): ImportTableResult {
   const records: RawImportRecord[] = [];
   body.forEach((cells, offset) => {
     if (cells.every((cell) => !cell.trim())) return;
-    const record = { line: offset + 2 } as RawImportRecord;
+    const record = { line: offset + firstLine } as RawImportRecord;
     for (const id of IMPORT_COLUMNS) {
       const index = indexById.get(id);
       record[id] = index === undefined ? "" : (cells[index] ?? "").trim();
@@ -73,5 +83,5 @@ export function tableToRecords(table: string[][]): ImportTableResult {
       message: `O arquivo tem ${records.length} linhas. O limite é ${IMPORT_MAX_ROWS} por importação.`,
     };
   }
-  return { ok: true, records };
+  return { ok: true, records, headerless };
 }

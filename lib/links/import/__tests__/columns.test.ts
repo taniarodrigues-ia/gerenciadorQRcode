@@ -22,6 +22,34 @@ describe("matchImportHeader", () => {
 });
 
 describe("tableToRecords", () => {
+  it("sem cabeçalho e com a opção, usa a ordem do modelo", () => {
+    expect(
+      tableToRecords([["Link 1", "link 1", "https://x.com"]], {
+        allowHeaderless: true,
+      }),
+    ).toEqual({
+      ok: true,
+      headerless: true,
+      records: [
+        {
+          line: 1,
+          titulo: "Link 1",
+          slug: "link 1",
+          destino: "https://x.com",
+          tags: "",
+          expira: "",
+        },
+      ],
+    });
+  });
+
+  it("sem cabeçalho e sem a opção, exige as colunas", () => {
+    expect(tableToRecords([["Link 1", "link 1", "https://x.com"]])).toEqual({
+      ok: false,
+      message: "O arquivo precisa ter as colunas titulo e destino.",
+    });
+  });
+
   it("monta registros e descarta linhas vazias", () => {
     expect(
       tableToRecords([
@@ -31,6 +59,7 @@ describe("tableToRecords", () => {
       ]),
     ).toEqual({
       ok: true,
+      headerless: false,
       records: [
         {
           line: 2,

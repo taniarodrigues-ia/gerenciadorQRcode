@@ -4,7 +4,13 @@ export type ImportColumnId = "titulo" | "slug" | "destino" | "tags" | "expira";
 export type RawImportRecord = { line: number } & Record<ImportColumnId, string>;
 
 export type ImportTableResult =
-  { ok: true; records: RawImportRecord[] } | { ok: false; message: string };
+  | {
+      ok: true;
+      records: RawImportRecord[];
+      /** Sem cabeçalho reconhecido: colunas na ordem do modelo. */
+      headerless: boolean;
+    }
+  | { ok: false; message: string };
 
 export type ImportRow = {
   /** `l${line}` */

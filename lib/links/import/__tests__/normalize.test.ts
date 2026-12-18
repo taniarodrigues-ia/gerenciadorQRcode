@@ -59,6 +59,13 @@ describe("parseImportExpiry", () => {
     });
   });
 
+  it("data sem hora vale até 23:59 do dia", () => {
+    expect(parseImportExpiry("14/01/2027")).toEqual({
+      kind: "date",
+      iso: new Date(2027, 0, 14, 23, 59).toISOString(),
+    });
+  });
+
   it("recusa datas inválidas ou em outro formato", () => {
     expect(parseImportExpiry("31/02/2026 10:00")).toEqual({ kind: "invalid" });
     expect(parseImportExpiry("2026-12-31")).toEqual({ kind: "invalid" });

@@ -16,20 +16,23 @@ export function decodeCsvBytes(bytes: Uint8Array): string {
   }
 }
 
-function detectDelimiter(text: string): ";" | "," {
+function detectDelimiter(text: string): "\t" | ";" | "," {
+  let tabs = 0;
   let semicolons = 0;
   let commas = 0;
   let inQuotes = false;
   for (const char of text) {
     if (char === '"') inQuotes = !inQuotes;
     else if (!inQuotes && (char === "\n" || char === "\r")) break;
+    else if (!inQuotes && char === "\t") tabs += 1;
     else if (!inQuotes && char === ";") semicolons += 1;
     else if (!inQuotes && char === ",") commas += 1;
   }
+  if (tabs > 0 && tabs >= semicolons && tabs >= commas) return "\t";
   return semicolons >= commas && semicolons > 0 ? ";" : ",";
 }
 
-/** Parser de CSV (RFC 4180) com detecção de `;` ou `,` pelo cabeçalho. */
+/** Parser de CSV (RFC 4180) com detecção de tabulação, `;` ou `,` pela 1ª linha. */
 export function parseCsv(input: string): string[][] {
   const text = input.replace(/^﻿/, "");
   const delimiter = detectDelimiter(text);

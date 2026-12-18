@@ -57,6 +57,8 @@ export type EvaluatedImportRow = ImportRow & {
 
 /** `tagDecisions`: chave = tagMatchKey; false = não cadastrar a tag nova. */
 export type ImportDraft = {
+  /** Muda a cada arquivo escolhido (recria o editor). */
+  id: string;
   fileName: string;
   rows: ImportRow[];
   tagDecisions: Record<string, boolean>;

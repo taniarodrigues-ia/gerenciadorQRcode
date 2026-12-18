@@ -29,6 +29,7 @@ export function useImportFilePicker() {
       return;
     }
     saveImportDraft({
+      id: crypto.randomUUID(),
       fileName: file.name,
       rows: recordsToImportRows(result.records),
       tagDecisions: {},

@@ -22,7 +22,11 @@ export function parseImportDraft(raw: string | null): ImportDraft | null {
   try {
     const draft = JSON.parse(raw) as ImportDraft;
     return Array.isArray(draft?.rows) && typeof draft.fileName === "string"
-      ? { ...draft, tagDecisions: draft.tagDecisions ?? {} }
+      ? {
+          ...draft,
+          id: draft.id ?? draft.fileName,
+          tagDecisions: draft.tagDecisions ?? {},
+        }
       : null;
   } catch {
     return null;

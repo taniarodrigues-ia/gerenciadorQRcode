@@ -1,7 +1,6 @@
 "use client";
 
 import type { LinksListViewMode } from "@/lib/links/links-list-view";
-import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
@@ -52,7 +51,6 @@ export function LinksListViewToggle({
 }: LinksListViewToggleProps) {
   return (
     <div className={cn("flex w-auto flex-col items-end gap-2", className)}>
-      <Label className="text-foreground">Visualização</Label>
       <ToggleGroup
         value={[value]}
         onValueChange={(next) => {

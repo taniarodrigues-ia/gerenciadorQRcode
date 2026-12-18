@@ -23,7 +23,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Label } from "@/components/ui/label";
 import {
   LINKS_EXPORT_COLUMNS,
   LINKS_EXPORT_FORMAT_LABELS,
@@ -151,7 +150,6 @@ export function ExportLinksButton({
   return (
     <>
       <div className="flex w-auto flex-col items-end gap-2">
-        <Label className="text-foreground">Exportar</Label>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={

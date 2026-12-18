@@ -288,7 +288,7 @@ export function LinksList({
         )}
         aria-label="Buscar links e filtrar por tag"
       >
-        <CardContent className="space-y-4 overflow-visible pt-6">
+        <CardContent className="space-y-4 overflow-visible">
           <div className="flex flex-wrap items-end justify-end gap-3">
             <ExportLinksButton
               searchQuery={committedSearchQuery}

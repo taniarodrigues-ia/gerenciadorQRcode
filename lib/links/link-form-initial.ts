@@ -8,6 +8,9 @@ export type LinkFormInitial = {
   slug: string;
   tagIds: string[];
   expiresAt: string | null;
+  isActive: boolean;
+  inactiveDestinationHost: string;
+  expiredDestinationHost: string;
 };
 
 export function linkToFormInitial(link: LinkListItem): LinkFormInitial {
@@ -18,5 +21,12 @@ export function linkToFormInitial(link: LinkListItem): LinkFormInitial {
     slug: link.slug,
     tagIds: link.tags.map((tag) => tag.id),
     expiresAt: link.expiresAt,
+    isActive: link.isActive,
+    inactiveDestinationHost: link.inactiveDestinationUrl
+      ? stripDestinationUrlForInput(link.inactiveDestinationUrl)
+      : "",
+    expiredDestinationHost: link.expiredDestinationUrl
+      ? stripDestinationUrlForInput(link.expiredDestinationUrl)
+      : "",
   };
 }

@@ -1,8 +1,6 @@
-import Link from "next/link";
 import { AlertTriangleIcon } from "lucide-react";
 import { PageIntro } from "@/components/layout/page-intro";
 import { LinkStatusShell } from "@/components/public/link-status-shell";
-import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription } from "@/components/ui/card";
 import {
   dashboardChartCardClassName,
@@ -53,21 +51,6 @@ export function PublicLinkStatusPage({
                     {detail}
                   </CardDescription>
                 </div>
-              </div>
-
-              <div className="flex flex-wrap gap-2 border-t border-border/80 pt-4">
-                <Link
-                  href="/dashboard"
-                  className={cn(buttonVariants({ variant: "default" }))}
-                >
-                  Ir para o gerenciador
-                </Link>
-                <Link
-                  href="/links"
-                  className={cn(buttonVariants({ variant: "outline" }))}
-                >
-                  Ver meus links
-                </Link>
               </div>
             </CardContent>
           </Card>

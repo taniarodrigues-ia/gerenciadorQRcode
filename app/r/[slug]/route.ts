@@ -19,7 +19,9 @@ export async function GET(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("links")
-    .select("destination_url, expires_at, is_active, inactive_destination_url")
+    .select(
+      "destination_url, expires_at, is_active, inactive_destination_url, expired_destination_url",
+    )
     .eq("slug", slug)
     .maybeSingle();
 
@@ -40,6 +42,7 @@ export async function GET(
     expires_at: data.expires_at,
     is_active: isActive,
     inactive_destination_url: data.inactive_destination_url ?? null,
+    expired_destination_url: data.expired_destination_url ?? null,
   });
 
   return NextResponse.redirect(target.url, { status: 302 });

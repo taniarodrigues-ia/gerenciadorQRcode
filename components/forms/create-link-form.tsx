@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { CustomSlugField } from "@/components/forms/custom-slug-field";
 import { DestinationUrlField } from "@/components/forms/destination-url-field";
 import { LinkExpirationFields } from "@/components/forms/link-expiration-fields";
+import { LinkStatusFields } from "@/components/forms/link-status-fields";
 import { FieldRequiredMark } from "@/components/forms/field-required-mark";
 import {
   TagMultiSelect,
@@ -70,7 +71,9 @@ export function CreateLinkForm({
       state.fieldErrors?.destinationUrl ||
       state.fieldErrors?.customSlug ||
       state.fieldErrors?.tagIds ||
-      state.fieldErrors?.expiresAt,
+      state.fieldErrors?.expiresAt ||
+      state.fieldErrors?.inactiveDestinationUrl ||
+      state.fieldErrors?.expiredDestinationUrl,
     );
 
   const lastNotifiedKey = useRef("idle");
@@ -250,12 +253,29 @@ export function CreateLinkForm({
           }
         />
 
+        <LinkStatusFields
+          key={`status-${formInstanceKey}`}
+          defaultIsActive={initial?.isActive ?? true}
+          defaultInactiveHost={initial?.inactiveDestinationHost}
+          inactiveUrlError={
+            state.status === "error"
+              ? state.fieldErrors?.inactiveDestinationUrl?.[0]
+              : undefined
+          }
+        />
+
         <LinkExpirationFields
           key={`exp-${formInstanceKey}`}
           defaultExpiresAt={initial?.expiresAt}
+          defaultExpiredHost={initial?.expiredDestinationHost}
           error={
             state.status === "error"
               ? state.fieldErrors?.expiresAt?.[0]
+              : undefined
+          }
+          expiredUrlError={
+            state.status === "error"
+              ? state.fieldErrors?.expiredDestinationUrl?.[0]
               : undefined
           }
         />

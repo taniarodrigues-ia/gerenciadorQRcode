@@ -28,6 +28,9 @@ export type LinkListItem = {
   destinationUrl: string;
   createdAt: string;
   expiresAt: string | null;
+  isActive: boolean;
+  inactiveDestinationUrl: string | null;
+  expiredDestinationUrl: string | null;
   tags: { id: string; name: string }[];
 };
 
@@ -59,6 +62,9 @@ type LinkQueryRow = {
   destination_url: string;
   created_at: string;
   expires_at: string | null;
+  is_active: boolean;
+  inactive_destination_url: string | null;
+  expired_destination_url: string | null;
   link_tags: LinkTagsJoinRow[] | null;
 };
 
@@ -69,6 +75,9 @@ const linkSelect = `
   destination_url,
   created_at,
   expires_at,
+  is_active,
+  inactive_destination_url,
+  expired_destination_url,
   link_tags (
     tags ( id, name )
   )
@@ -82,6 +91,9 @@ function mapLinkRows(data: LinkQueryRow[]): LinkListItem[] {
     destinationUrl: row.destination_url,
     createdAt: row.created_at,
     expiresAt: row.expires_at,
+    isActive: row.is_active ?? true,
+    inactiveDestinationUrl: row.inactive_destination_url,
+    expiredDestinationUrl: row.expired_destination_url,
     tags: (row.link_tags ?? []).flatMap((join) =>
       join.tags ? [join.tags] : [],
     ),

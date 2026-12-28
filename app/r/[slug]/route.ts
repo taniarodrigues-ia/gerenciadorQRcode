@@ -1,3 +1,4 @@
+import { resolvePublicRedirectTarget } from "@/lib/links/public-redirect";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -18,7 +19,7 @@ export async function GET(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("links")
-    .select("destination_url, expires_at")
+    .select("destination_url, expires_at, is_active, inactive_destination_url")
     .eq("slug", slug)
     .maybeSingle();
 
@@ -33,9 +34,13 @@ export async function GET(
     );
   }
 
-  if (data.expires_at && new Date(data.expires_at).getTime() <= Date.now()) {
-    return NextResponse.json({ error: "Este link expirou." }, { status: 410 });
-  }
+  const isActive = data.is_active ?? true;
+  const target = resolvePublicRedirectTarget({
+    destination_url: data.destination_url,
+    expires_at: data.expires_at,
+    is_active: isActive,
+    inactive_destination_url: data.inactive_destination_url ?? null,
+  });
 
-  return NextResponse.redirect(data.destination_url, { status: 302 });
+  return NextResponse.redirect(target.url, { status: 302 });
 }

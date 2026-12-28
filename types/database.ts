@@ -17,6 +17,8 @@ export type Database = {
           destination_url: string;
           created_at: string;
           expires_at: string | null;
+          is_active: boolean;
+          inactive_destination_url: string | null;
         };
         Insert: {
           id?: string;
@@ -25,6 +27,8 @@ export type Database = {
           destination_url: string;
           created_at?: string;
           expires_at?: string | null;
+          is_active?: boolean;
+          inactive_destination_url?: string | null;
         };
         Update: {
           id?: string;
@@ -33,6 +37,8 @@ export type Database = {
           destination_url?: string;
           created_at?: string;
           expires_at?: string | null;
+          is_active?: boolean;
+          inactive_destination_url?: string | null;
         };
         Relationships: [];
       };

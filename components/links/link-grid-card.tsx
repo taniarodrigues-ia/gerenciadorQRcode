@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { EditLinkButton } from "@/components/links/create-link-dialog";
-import { DeleteLinkButton } from "@/components/links/delete-link-dialog";
+import { useDeleteLinkDialog } from "@/components/links/delete-link-dialog";
 import { useDuplicateLinkDialog } from "@/components/links/duplicate-link-dialog";
 import type { LinkRowModel } from "@/components/links/links-desktop-table";
 import {
@@ -22,7 +22,12 @@ import {
   formatLinkDateTime,
   getExpirationDisplay,
 } from "@/lib/links/link-status";
-import { elevatedAccentCardClass, qrTheme3dClass } from "@/lib/hover-surfaces";
+import {
+  elevatedAccentCardClass,
+  hoverTransitionClass,
+  qrTheme3dClass,
+  qrTheme3dOnHoverClass,
+} from "@/lib/hover-surfaces";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
@@ -32,6 +37,7 @@ import {
   CornerDownRightIcon,
   ExternalLinkIcon,
   QrCodeIcon,
+  Trash2Icon,
 } from "lucide-react";
 
 type LinkGridCardProps = LinkRowModel;
@@ -65,58 +71,115 @@ function CardCopyIconButton({ text }: { text: string }) {
   );
 }
 
-function LinkGridCardFooter({ link, shortUrl, displayTitle }: LinkRowModel) {
-  const { openLinkQr } = useLinkQrDialog();
-  const { openDuplicateLink } = useDuplicateLinkDialog();
+const linkCardFooterPrimaryClass = () =>
+  cn(linkCardFooterQrClassName(), "w-full min-w-0");
+
+function CardFooterCopyLinkButton({ shortUrl }: { shortUrl: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(shortUrl);
+      setCopied(true);
+      toast.success("Link copiado.");
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Não foi possível copiar.");
+    }
+  }
 
   return (
-    <footer className="flex items-center gap-2 border-t border-border/70 bg-muted/20 px-4 py-3">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className={cn(
-          linkCardFooterQrClassName(),
-          "min-w-0 flex-1 sm:flex-none",
-        )}
-        onClick={() => openLinkQr({ title: displayTitle, shortUrl })}
-      >
-        <QrCodeIcon className="size-4 shrink-0" />
-        QR Code
-      </Button>
-      <CardFooterActions>
-        <EditLinkButton
-          link={link}
-          compact
-          className={linkCardFooterIconClassName()}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className={linkCardFooterIconClassName()}
-          onClick={() => openDuplicateLink(link)}
-          aria-label="Duplicar link"
-          title="Duplicar link"
-        >
-          <CopyPlusIcon className="size-4" />
-        </Button>
-        <DeleteLinkButton
-          link={link}
-          compact
-          className={cn(
-            linkCardFooterIconClassName(),
-            "text-destructive hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive",
-          )}
-        />
-      </CardFooterActions>
-    </footer>
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className={linkCardFooterPrimaryClass()}
+      onClick={handleCopy}
+    >
+      <CopyIcon className="size-4 shrink-0" />
+      {copied ? "Copiado!" : "Copiar Link"}
+    </Button>
   );
 }
 
-function CardFooterActions({ children }: { children: ReactNode }) {
+function LinkClickCountField({ count }: { count: number }) {
   return (
-    <div className="ml-auto flex shrink-0 items-center gap-1.5">{children}</div>
+    <div
+      className={cn(
+        "flex h-10 min-w-[5.25rem] flex-1 flex-col items-center justify-center rounded-xl border border-border/80 bg-background/90 px-3 text-center sm:max-w-[7rem] sm:flex-none",
+        hoverTransitionClass,
+        qrTheme3dOnHoverClass,
+      )}
+      title="Total de cliques no link curto (/r/slug)"
+      aria-label={`${count} cliques no link curto`}
+    >
+      <span className="text-[10px] font-medium uppercase tracking-wide leading-none text-muted-foreground">
+        Cliques
+      </span>
+      <span className="text-sm font-semibold tabular-nums leading-tight text-foreground">
+        {count}
+      </span>
+    </div>
+  );
+}
+
+function LinkGridCardFooter({ link, shortUrl, displayTitle }: LinkRowModel) {
+  const { openLinkQr } = useLinkQrDialog();
+  const { openDuplicateLink } = useDuplicateLinkDialog();
+  const { openDeleteLink } = useDeleteLinkDialog();
+
+  return (
+    <footer className="space-y-2.5 border-t border-border/70 bg-muted/20 px-4 py-3">
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className={linkCardFooterPrimaryClass()}
+          onClick={() => openLinkQr({ title: displayTitle, shortUrl })}
+        >
+          <QrCodeIcon className="size-4 shrink-0" />
+          QR Code
+        </Button>
+        <CardFooterCopyLinkButton shortUrl={shortUrl} />
+      </div>
+
+      <div className="flex items-center gap-2">
+        <LinkClickCountField count={link.clickCount} />
+        <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-none">
+          <EditLinkButton
+            link={link}
+            compact
+            className={linkCardFooterIconClassName()}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className={linkCardFooterIconClassName()}
+            onClick={() => openDuplicateLink(link)}
+            aria-label="Duplicar link"
+            title="Duplicar link"
+          >
+            <CopyPlusIcon className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className={cn(
+              linkCardFooterIconClassName(),
+              "text-destructive hover:border-destructive/35 hover:bg-destructive/10 hover:text-destructive",
+            )}
+            onClick={() => openDeleteLink(link)}
+            aria-label="Excluir link"
+            title="Excluir link"
+          >
+            <Trash2Icon className="size-4" />
+          </Button>
+        </div>
+      </div>
+    </footer>
   );
 }
 

@@ -27,3 +27,6 @@ export const hoverLinkClass = "hover-highlight-link";
 
 /** Sombra 3D na cor do tema (QR Code). Intensifica no hover do card ou do próprio bloco. */
 export const qrTheme3dClass = "qr-theme-3d";
+
+/** Relevo 3D só ao passar o mouse (botões do rodapé do card). */
+export const qrTheme3dOnHoverClass = "qr-theme-3d-on-hover";

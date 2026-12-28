@@ -1,5 +1,8 @@
 import { buttonVariants } from "@/components/ui/button";
-import { hoverTransitionClass, qrTheme3dClass } from "@/lib/hover-surfaces";
+import {
+  hoverTransitionClass,
+  qrTheme3dOnHoverClass,
+} from "@/lib/hover-surfaces";
 import { cn } from "@/lib/utils";
 
 /** Botões de ação na tabela (QR, editar, excluir). */
@@ -18,17 +21,18 @@ export function linkCardFooterQrClassName(className?: string) {
     buttonVariants({ variant: "outline", size: "sm" }),
     "h-10 gap-2 rounded-xl border-border/80 bg-background/90 px-4 font-medium",
     hoverTransitionClass,
-    qrTheme3dClass,
+    qrTheme3dOnHoverClass,
     className,
   );
 }
 
-/** Ícones de ação no rodapé do card (modo grade). */
+/** Ícones de ação no rodapé do card (modo grade) — mesmo efeito 3D dos botões principais. */
 export function linkCardFooterIconClassName(className?: string) {
   return cn(
     buttonVariants({ variant: "outline", size: "icon" }),
-    "size-10 rounded-xl border-border/80 bg-background/90 shadow-xs hover:border-ring/40 hover:bg-muted hover:shadow-md",
+    "size-10 shrink-0 rounded-xl border-border/80 bg-background/90",
     hoverTransitionClass,
+    qrTheme3dOnHoverClass,
     className,
   );
 }

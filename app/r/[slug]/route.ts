@@ -37,6 +37,8 @@ export async function GET(
   }
 
   const isActive = data.is_active ?? true;
+  await supabase.rpc("increment_link_click", { p_slug: slug });
+
   const target = resolvePublicRedirectTarget({
     destination_url: data.destination_url,
     expires_at: data.expires_at,

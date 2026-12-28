@@ -122,6 +122,7 @@ async function fetchFilteredStats(
       isActive: true,
       inactiveDestinationUrl: null,
       expiredDestinationUrl: null,
+      clickCount: 0,
       tags: link.tags,
     })),
     linksCreatedDaily: stats.daily.map((row) => ({

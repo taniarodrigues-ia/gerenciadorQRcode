@@ -1,3 +1,5 @@
+import { APP_TIME_ZONE } from "@/lib/app-time-zone";
+
 const MONTHS_PT = [
   "Janeiro",
   "Fevereiro",
@@ -22,7 +24,8 @@ export function formatDatetimeDisplay(date: Date): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
+    hourCycle: "h23",
+    timeZone: APP_TIME_ZONE,
   }).formatToParts(date);
 
   const get = (type: Intl.DateTimeFormatPartTypes) =>

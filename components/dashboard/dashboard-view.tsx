@@ -10,10 +10,20 @@ import {
   DASHBOARD_PDF_RECENT_ID,
   DASHBOARD_PDF_REGION_ID,
 } from "@/lib/dashboard/capture";
+import { DashboardPeriodFilter } from "@/components/dashboard/dashboard-period-filter";
+import { DashboardTabs } from "@/components/dashboard/dashboard-tabs";
 import { hasDashboardFilters } from "@/lib/dashboard/dashboard-filters";
+import {
+  DASHBOARD_CLICKS_HREF,
+  DASHBOARD_DESCRIPTION,
+} from "@/lib/dashboard/dashboard-tab";
 import { PageIntro } from "@/components/layout/page-intro";
+import {
+  averageClicksPerLinkFootnote,
+  DashboardStatCard,
+  percentOfTotal,
+} from "@/components/dashboard/dashboard-stat-card";
 import { Badge } from "@/components/ui/badge";
-import { OdometerNumber } from "@/components/ui/odometer-number";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -29,11 +39,9 @@ import {
 } from "@/lib/links/link-status";
 import { getShortLinkPrefix } from "@/lib/utils";
 import {
-  dashboardChartCardClassName,
   elevatedAccentCardClassName,
   hoverRowClass,
   hoverTransitionClass,
-  qrTheme3dOnHoverClass,
 } from "@/lib/hover-surfaces";
 import { cn } from "@/lib/utils";
 import {
@@ -44,120 +52,10 @@ import {
   MousePointerClickIcon,
   SparklesIcon,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 
 type DashboardViewProps = {
   stats: DashboardStats;
 };
-
-type StatCardProps = {
-  title: string;
-  description: string;
-  value: number;
-  icon: LucideIcon;
-  href?: string;
-  footnote?: string | null;
-  alertTone?: boolean;
-};
-
-function StatCard({
-  title,
-  description,
-  value,
-  icon: Icon,
-  href,
-  footnote,
-  alertTone,
-}: StatCardProps) {
-  const isAlert = Boolean(alertTone && value > 0);
-
-  const card = (
-    <Card
-      className={cn(
-        dashboardChartCardClassName(),
-        "dashboard-stat-card group ring-0 [--card-spacing:--spacing(5)]",
-        href && "h-full",
-        isAlert && "dashboard-stat-card-alert ring-destructive/20",
-      )}
-    >
-      <CardContent className="flex h-full flex-col justify-between gap-3 py-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <CardTitle className="flex items-center gap-2 text-sm font-semibold leading-tight">
-              <span className="dashboard-stat-card-mark" aria-hidden />
-              {title}
-            </CardTitle>
-            <CardDescription className="mt-1 text-xs leading-snug">
-              {description}
-            </CardDescription>
-          </div>
-          <span
-            className={cn(
-              qrTheme3dOnHoverClass,
-              "dashboard-stat-card-icon flex size-9 shrink-0 items-center justify-center rounded-xl ring-1",
-              isAlert && "dashboard-stat-card-icon-alert",
-            )}
-          >
-            <Icon className="size-4" />
-          </span>
-        </div>
-        <div className="space-y-1">
-          <p
-            className={cn(
-              "text-[1.75rem] font-bold leading-none tabular-nums tracking-tight transition-colors sm:text-[2rem]",
-              isAlert
-                ? "text-foreground group-hover:text-destructive"
-                : "text-foreground group-hover:text-primary",
-            )}
-          >
-            <OdometerNumber value={value} />
-          </p>
-          {footnote ? (
-            <p
-              className={cn(
-                "text-xs",
-                isAlert ? "text-destructive/80" : "text-muted-foreground",
-              )}
-            >
-              {footnote}
-            </p>
-          ) : null}
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  if (!href) {
-    return card;
-  }
-
-  return (
-    <Link
-      href={href}
-      className="block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      {card}
-    </Link>
-  );
-}
-
-function percentOfTotal(value: number, total: number): string | null {
-  if (total <= 0) return null;
-  return `${Math.round((value / total) * 100)}% do total`;
-}
-
-function averageClicksPerLink(
-  clicks: number,
-  totalLinks: number,
-): string | null {
-  if (totalLinks <= 0) return null;
-  const average = clicks / totalLinks;
-  const formatted =
-    average >= 10
-      ? Math.round(average).toLocaleString("pt-BR")
-      : average.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-  return `Média de ${formatted} por link`;
-}
 
 function linkLabel(title: string | null, slug: string) {
   return title?.trim() || slug;
@@ -182,7 +80,8 @@ export function DashboardView({ stats }: DashboardViewProps) {
       <div className="mx-auto flex w-full min-w-0 max-w-[88rem] flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8">
         <PageIntro
           title="Dashboard"
-          description="Visão geral dos seus links encurtados, QR Codes e expirações."
+          description={DASHBOARD_DESCRIPTION}
+          className="mb-4 sm:mb-5"
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <DownloadDashboardPdfButton tagNames={stats.filterTagNames} />
@@ -198,18 +97,20 @@ export function DashboardView({ stats }: DashboardViewProps) {
           }
         />
 
+        <DashboardTabs active="visao-geral" />
+
         <DashboardFilterBar tagNames={stats.filterTagNames} />
 
         <div id={DASHBOARD_PDF_REGION_ID}>
           <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
-            <StatCard
+            <DashboardStatCard
               title="Total de links"
               description="Links encurtados cadastrados"
               value={stats.totalLinks}
               icon={Link2Icon}
               href="/links"
             />
-            <StatCard
+            <DashboardStatCard
               title="Ativos"
               description="Disponíveis para acesso"
               value={stats.activeCount}
@@ -217,7 +118,7 @@ export function DashboardView({ stats }: DashboardViewProps) {
               href="/links"
               footnote={percentOfTotal(stats.activeCount, stats.totalLinks)}
             />
-            <StatCard
+            <DashboardStatCard
               title="Com expiração"
               description="Links com data limite"
               value={stats.withExpirationCount}
@@ -228,7 +129,7 @@ export function DashboardView({ stats }: DashboardViewProps) {
                 stats.totalLinks,
               )}
             />
-            <StatCard
+            <DashboardStatCard
               title="Expirados"
               description="QR codes inativos"
               value={stats.expiredCount}
@@ -237,21 +138,24 @@ export function DashboardView({ stats }: DashboardViewProps) {
               footnote={percentOfTotal(stats.expiredCount, stats.totalLinks)}
               alertTone
             />
-            <StatCard
+            <DashboardStatCard
               title="Cliques"
               description="Acessos aos links curtos (/r/slug)"
               value={stats.totalClicks}
               icon={MousePointerClickIcon}
-              href="/links"
-              footnote={averageClicksPerLink(
+              href={DASHBOARD_CLICKS_HREF}
+              footnote={averageClicksPerLinkFootnote(
                 stats.totalClicks,
                 stats.totalLinks,
               )}
             />
           </div>
 
+          <DashboardPeriodFilter />
+
           <DashboardAnalyticsCharts
             linksCreatedDaily={stats.linksCreatedDaily}
+            createdByMonth={stats.createdByMonth}
             linkStatusSlices={stats.linkStatusSlices}
             topTags={stats.topTags}
           />

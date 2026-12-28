@@ -14,12 +14,21 @@ import {
   hasDashboardFilters,
   type DashboardFilters,
 } from "@/lib/dashboard/dashboard-filters";
+import {
+  countPeriodDays,
+  getTodayYmd,
+  listPeriodDays,
+  toIsoDate,
+} from "@/lib/dashboard/dashboard-period";
+import { formatMonthLabel } from "@/lib/dashboard/day-label";
 import { listLinksPage } from "@/lib/links/list-links";
 import type { LinkListItem } from "@/lib/links/list-links";
 import { createClient } from "@/lib/supabase/server";
 
 const TOP_TAGS_LIMIT = 8;
 const RECENT_LINKS_LIMIT = 5;
+/** Acima disso o gráfico de cadastros soma por mês, para continuar legível. */
+const MAX_DAILY_POINTS = 62;
 
 export type DashboardStats = {
   totalLinks: number;
@@ -29,6 +38,8 @@ export type DashboardStats = {
   totalClicks: number;
   recentLinks: LinkListItem[];
   linksCreatedDaily: LinksCreatedDailyPoint[];
+  /** true quando cada ponto de linksCreatedDaily é um mês (períodos longos). */
+  createdByMonth: boolean;
   linkStatusSlices: LinkStatusSlice[];
   topTags: TopTagSlice[];
   /** Filtros aplicados de fato (vazio se o filtro cruzado não estiver disponível). */
@@ -73,15 +84,47 @@ function toArrayOrNull(values: string[]): string[] | null {
   return values.length > 0 ? values : null;
 }
 
+function groupByMonth(
+  points: LinksCreatedDailyPoint[],
+): LinksCreatedDailyPoint[] {
+  const months = new Map<string, LinksCreatedDailyPoint>();
+  for (const point of points) {
+    const day = `${point.day.slice(0, 7)}-01`;
+    const month = months.get(day);
+    if (month) {
+      month.count += point.count;
+    } else {
+      months.set(day, {
+        day,
+        label: formatMonthLabel(day),
+        count: point.count,
+      });
+    }
+  }
+  return [...months.values()];
+}
+
 async function fetchFilteredStats(
   filters: DashboardFilters,
 ): Promise<DashboardStats | null> {
   const supabase = await createClient();
+  const { period } = filters;
+
+  // A função devolve os cadastros por dia até hoje: pede desde o começo do
+  // período e, mais abaixo, descarta o que vier depois do fim.
+  const chartDays =
+    period.kind === "range"
+      ? Math.max(1, countPeriodDays(period.fromDate, toIsoDate(getTodayYmd())))
+      : DASHBOARD_CREATED_CHART_DAYS;
+  const filterDays =
+    filters.days.length === 0 && period.kind === "range"
+      ? listPeriodDays(period.fromDate, period.toDate)
+      : filters.days;
 
   const [{ data, error }, tagNamesResult] = await Promise.all([
     supabase.rpc("dashboard_filtered_stats", {
-      p_days: DASHBOARD_CREATED_CHART_DAYS,
-      p_filter_days: toArrayOrNull(filters.days),
+      p_days: chartDays,
+      p_filter_days: toArrayOrNull(filterDays),
       p_statuses: toArrayOrNull(filters.statuses),
       p_tag_ids: toArrayOrNull(filters.tagIds),
       p_tags_limit: TOP_TAGS_LIMIT,
@@ -109,6 +152,19 @@ async function fetchFilteredStats(
     stats.statuses.map((row) => [row.status, Number(row.count)]),
   );
 
+  const dailyPoints = stats.daily
+    .filter(
+      (row) =>
+        period.kind === "all" ||
+        (row.day >= period.fromDate && row.day <= period.toDate),
+    )
+    .map((row) => ({
+      day: row.day,
+      label: formatDayLabel(row.day),
+      count: Number(row.count),
+    }));
+  const createdByMonth = dailyPoints.length > MAX_DAILY_POINTS;
+
   return {
     totalLinks,
     activeCount: Math.max(0, totalLinks - expiredCount),
@@ -128,11 +184,8 @@ async function fetchFilteredStats(
       clickCount: 0,
       tags: link.tags,
     })),
-    linksCreatedDaily: stats.daily.map((row) => ({
-      day: row.day,
-      label: formatDayLabel(row.day),
-      count: Number(row.count),
-    })),
+    linksCreatedDaily: createdByMonth ? groupByMonth(dailyPoints) : dailyPoints,
+    createdByMonth,
     linkStatusSlices: STATUS_ORDER.map((status) => ({
       status,
       label: STATUS_LABELS[status],
@@ -193,6 +246,7 @@ async function fetchUnfilteredStats(): Promise<DashboardStats> {
     totalClicks,
     recentLinks: linksPage.items,
     linksCreatedDaily,
+    createdByMonth: false,
     linkStatusSlices: buildLinkStatusSlices({
       totalLinks,
       withExpirationCount,

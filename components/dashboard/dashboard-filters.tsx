@@ -17,13 +17,14 @@ import { formatDayLabel } from "@/lib/dashboard/day-label";
 import {
   applyDashboardFilterClick,
   buildDashboardHref,
-  EMPTY_DASHBOARD_FILTERS,
-  hasDashboardFilters,
+  clearDashboardChartFilters,
+  hasDashboardChartFilters,
   removeDashboardFilterValue,
   type DashboardFilterDimension,
   type DashboardFilters,
   type LinkStatus,
 } from "@/lib/dashboard/dashboard-filters";
+import type { DashboardPeriod } from "@/lib/dashboard/dashboard-period";
 import { cn } from "@/lib/utils";
 
 const STATUS_LABELS: Record<LinkStatus, string> = {
@@ -43,7 +44,9 @@ type DashboardFiltersContextValue = {
     additive: boolean,
   ) => void;
   remove: (dimension: DashboardFilterDimension, value: string) => void;
+  /** Limpa os filtros dos gráficos (o período continua). */
   clear: () => void;
+  setPeriod: (period: DashboardPeriod) => void;
   isSelected: (dimension: DashboardFilterDimension, value: string) => boolean;
   /** true se a dimensão tem algum valor escolhido (os outros itens ficam apagados). */
   hasSelection: (dimension: DashboardFilterDimension) => boolean;
@@ -96,7 +99,8 @@ export function DashboardFiltersProvider({
       },
       remove: (dimension, item) =>
         navigate(removeDashboardFilterValue(filters, dimension, item)),
-      clear: () => navigate(EMPTY_DASHBOARD_FILTERS),
+      clear: () => navigate(clearDashboardChartFilters(filters)),
+      setPeriod: (period) => navigate({ ...filters, days: [], period }),
       isSelected: (dimension, item) =>
         (filters[dimension] as string[]).includes(item),
       hasSelection: (dimension) => filters[dimension].length > 0,
@@ -141,7 +145,7 @@ export function DashboardFilterBar({
 }) {
   const { filters, pending, enabled, remove, clear } = useDashboardFilters();
   const isApple = useIsApplePlatform();
-  const active = hasDashboardFilters(filters);
+  const active = hasDashboardChartFilters(filters);
 
   if (!enabled) return null;
 

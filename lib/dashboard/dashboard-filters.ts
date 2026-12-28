@@ -1,8 +1,14 @@
 import type { LinkStatusSlice } from "@/lib/dashboard/chart-types";
+import {
+  isIsoDay,
+  parseDashboardPeriod,
+  type DashboardPeriod,
+} from "@/lib/dashboard/dashboard-period";
 
 /**
  * Filtro cruzado do dashboard (estilo Power BI), guardado na URL:
  * /dashboard?dia=2026-12-05&status=expirado&tag=<uuid>
+ * O período (data de cadastro) vai em `period=hoje` ou `de=…&ate=…`.
  * Vários valores da mesma dimensão somam (OU); dimensões diferentes restringem (E).
  */
 export type DashboardFilterDimension = "days" | "statuses" | "tagIds";
@@ -13,6 +19,8 @@ export type DashboardFilters = {
   days: string[];
   statuses: LinkStatus[];
   tagIds: string[];
+  /** Intervalo de datas de cadastro, escolhido no calendário. */
+  period: DashboardPeriod;
 };
 
 const PARAM_BY_DIMENSION: Record<DashboardFilterDimension, string> = {
@@ -27,7 +35,6 @@ const LINK_STATUSES: readonly LinkStatus[] = [
   "expirado",
 ];
 
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Limite por dimensão, para a URL e a consulta não crescerem sem fim. */
@@ -37,6 +44,7 @@ export const EMPTY_DASHBOARD_FILTERS: DashboardFilters = {
   days: [],
   statuses: [],
   tagIds: [],
+  period: { kind: "all" },
 };
 
 function toArray(value: string | string[] | undefined): string[] {
@@ -53,12 +61,6 @@ function uniqueValid<T extends string>(
     .slice(0, MAX_VALUES_PER_DIMENSION);
 }
 
-function isIsoDay(value: string): value is string {
-  if (!ISO_DAY.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-}
-
 function isLinkStatus(value: string): value is LinkStatus {
   return (LINK_STATUSES as readonly string[]).includes(value);
 }
@@ -71,9 +73,19 @@ export function parseDashboardFilters(params: {
   dia?: string | string[];
   status?: string | string[];
   tag?: string | string[];
+  period?: string | string[];
+  de?: string | string[];
+  ate?: string | string[];
 }): DashboardFilters {
+  const period = parseDashboardPeriod(params);
   return {
-    days: uniqueValid(toArray(params.dia), isIsoDay),
+    period,
+    // Um dia fora do período escolhido não tem o que mostrar.
+    days: uniqueValid(toArray(params.dia), isIsoDay).filter(
+      (day) =>
+        period.kind === "all" ||
+        (day >= period.fromDate && day <= period.toDate),
+    ),
     statuses: uniqueValid(toArray(params.status), isLinkStatus),
     tagIds: uniqueValid(
       toArray(params.tag).map((v) => v.toLowerCase()),
@@ -82,7 +94,8 @@ export function parseDashboardFilters(params: {
   };
 }
 
-export function hasDashboardFilters(filters: DashboardFilters): boolean {
+/** Filtros feitos clicando nos gráficos (sem contar o período). */
+export function hasDashboardChartFilters(filters: DashboardFilters): boolean {
   return (
     filters.days.length > 0 ||
     filters.statuses.length > 0 ||
@@ -90,8 +103,28 @@ export function hasDashboardFilters(filters: DashboardFilters): boolean {
   );
 }
 
+export function hasDashboardFilters(filters: DashboardFilters): boolean {
+  return filters.period.kind === "range" || hasDashboardChartFilters(filters);
+}
+
+/** Limpa os filtros dos gráficos e mantém o período. */
+export function clearDashboardChartFilters(
+  filters: DashboardFilters,
+): DashboardFilters {
+  return { ...EMPTY_DASHBOARD_FILTERS, period: filters.period };
+}
+
 export function buildDashboardHref(filters: DashboardFilters): string {
   const params = new URLSearchParams();
+  const { period } = filters;
+  if (period.kind === "range") {
+    if (period.presetId) {
+      params.set("period", period.presetId);
+    } else {
+      params.set("de", period.fromDate);
+      params.set("ate", period.toDate);
+    }
+  }
   for (const dimension of Object.keys(
     PARAM_BY_DIMENSION,
   ) as DashboardFilterDimension[]) {
@@ -130,12 +163,13 @@ export function applyDashboardFilterClick(
   const onlyThisSelected =
     alreadySelected &&
     values.length === 1 &&
-    Object.entries(current).every(
-      ([key, list]) => key === dimension || list.length === 0,
+    (Object.keys(PARAM_BY_DIMENSION) as DashboardFilterDimension[]).every(
+      (key) => key === dimension || current[key].length === 0,
     );
 
-  if (onlyThisSelected) return EMPTY_DASHBOARD_FILTERS;
-  return { ...EMPTY_DASHBOARD_FILTERS, [dimension]: [value] };
+  const cleared = clearDashboardChartFilters(current);
+  if (onlyThisSelected) return cleared;
+  return { ...cleared, [dimension]: [value] };
 }
 
 export function removeDashboardFilterValue(

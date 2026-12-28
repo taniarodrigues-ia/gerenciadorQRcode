@@ -99,6 +99,32 @@ export type Database = {
           },
         ];
       };
+      link_click_events: {
+        Row: {
+          id: string;
+          link_id: string;
+          clicked_at: string;
+        };
+        Insert: {
+          id?: string;
+          link_id: string;
+          clicked_at?: string;
+        };
+        Update: {
+          id?: string;
+          link_id?: string;
+          clicked_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "link_click_events_link_id_fkey";
+            columns: ["link_id"];
+            isOneToOne: false;
+            referencedRelation: "links";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -109,6 +135,15 @@ export type Database = {
       dashboard_total_clicks: {
         Args: Record<PropertyKey, never>;
         Returns: number;
+      };
+      dashboard_clicks_analytics: {
+        Args: {
+          p_tags_limit?: number;
+          p_links_limit?: number;
+          p_from_date?: string;
+          p_to_date?: string;
+        };
+        Returns: Json;
       };
       dashboard_links_created_daily: {
         Args: { p_days?: number };

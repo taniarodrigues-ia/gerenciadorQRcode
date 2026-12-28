@@ -30,6 +30,9 @@ function describeFilters(
   tagNames: Record<string, string>,
 ): string | null {
   const parts = [
+    ...(filters.period.kind === "range"
+      ? [`período ${filters.period.label}`]
+      : []),
     ...filters.days.map((day) => `dia ${formatDayLabel(day)}`),
     ...filters.statuses.map((status) => STATUS_LABELS[status]),
     ...filters.tagIds.map((id) => `tag ${tagNames[id] ?? id}`),

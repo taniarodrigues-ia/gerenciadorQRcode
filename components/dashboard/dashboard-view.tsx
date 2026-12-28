@@ -33,7 +33,7 @@ import {
   elevatedAccentCardClassName,
   hoverRowClass,
   hoverTransitionClass,
-  qrTheme3dClass,
+  qrTheme3dOnHoverClass,
 } from "@/lib/hover-surfaces";
 import { cn } from "@/lib/utils";
 import {
@@ -41,6 +41,7 @@ import {
   ClockIcon,
   Link2Icon,
   PlusIcon,
+  MousePointerClickIcon,
   SparklesIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -74,9 +75,8 @@ function StatCard({
     <Card
       className={cn(
         dashboardChartCardClassName(),
-        "ring-0 [--card-spacing:--spacing(5)]",
-        href &&
-          "h-full transition-[box-shadow,transform] hover:-translate-y-px",
+        "dashboard-stat-card group ring-0 [--card-spacing:--spacing(5)]",
+        href && "h-full",
         isAlert && "dashboard-stat-card-alert ring-destructive/20",
       )}
     >
@@ -93,10 +93,9 @@ function StatCard({
           </div>
           <span
             className={cn(
-              qrTheme3dClass,
+              qrTheme3dOnHoverClass,
               "dashboard-stat-card-icon flex size-9 shrink-0 items-center justify-center rounded-xl ring-1",
-              isAlert &&
-                "bg-destructive/10 text-destructive ring-destructive/25",
+              isAlert && "dashboard-stat-card-icon-alert",
             )}
           >
             <Icon className="size-4" />
@@ -105,8 +104,10 @@ function StatCard({
         <div className="space-y-1">
           <p
             className={cn(
-              "text-[1.75rem] font-bold leading-none tabular-nums tracking-tight sm:text-[2rem]",
-              isAlert ? "text-destructive" : "text-primary",
+              "text-[1.75rem] font-bold leading-none tabular-nums tracking-tight transition-colors sm:text-[2rem]",
+              isAlert
+                ? "text-foreground group-hover:text-destructive"
+                : "text-foreground group-hover:text-primary",
             )}
           >
             <OdometerNumber value={value} />
@@ -143,6 +144,19 @@ function StatCard({
 function percentOfTotal(value: number, total: number): string | null {
   if (total <= 0) return null;
   return `${Math.round((value / total) * 100)}% do total`;
+}
+
+function averageClicksPerLink(
+  clicks: number,
+  totalLinks: number,
+): string | null {
+  if (totalLinks <= 0) return null;
+  const average = clicks / totalLinks;
+  const formatted =
+    average >= 10
+      ? Math.round(average).toLocaleString("pt-BR")
+      : average.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  return `Média de ${formatted} por link`;
 }
 
 function linkLabel(title: string | null, slug: string) {
@@ -187,7 +201,7 @@ export function DashboardView({ stats }: DashboardViewProps) {
         <DashboardFilterBar tagNames={stats.filterTagNames} />
 
         <div id={DASHBOARD_PDF_REGION_ID}>
-          <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+          <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
             <StatCard
               title="Total de links"
               description="Links encurtados cadastrados"
@@ -222,6 +236,17 @@ export function DashboardView({ stats }: DashboardViewProps) {
               href="/links"
               footnote={percentOfTotal(stats.expiredCount, stats.totalLinks)}
               alertTone
+            />
+            <StatCard
+              title="Cliques"
+              description="Acessos aos links curtos (/r/slug)"
+              value={stats.totalClicks}
+              icon={MousePointerClickIcon}
+              href="/links"
+              footnote={averageClicksPerLink(
+                stats.totalClicks,
+                stats.totalLinks,
+              )}
             />
           </div>
 

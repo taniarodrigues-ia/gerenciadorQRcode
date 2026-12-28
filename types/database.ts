@@ -106,6 +106,10 @@ export type Database = {
         Args: { p_slug: string };
         Returns: undefined;
       };
+      dashboard_total_clicks: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       dashboard_links_created_daily: {
         Args: { p_days?: number };
         Returns: { day: string; link_count: number }[];

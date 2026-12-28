@@ -132,7 +132,8 @@ export function AppSidebar() {
                       tooltip={item.title}
                       className={cn(
                         elevatedAccentCardClassName(),
-                        "h-10 rounded-xl shadow-none hover:!bg-card hover:!text-foreground data-active:!bg-card data-active:!text-foreground data-active:font-semibold",
+                        "app-sidebar-nav-button links-elevated-tile",
+                        "h-10 rounded-xl shadow-none hover:!text-foreground data-active:!bg-card data-active:!text-foreground data-active:font-semibold",
                       )}
                       render={<Link href={item.href} />}
                     >

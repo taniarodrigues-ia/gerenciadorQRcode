@@ -7,7 +7,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { LinkQrCode } from "@/components/links/link-qr-code";
+import {
+  LinkQrActionsPanel,
+  slugFromShortUrl,
+} from "@/components/links/link-qr-actions-panel";
 import {
   linkCardTileClassName,
   linkTableActionClassName,
@@ -21,8 +24,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { hoverSurfaceClass, hoverTransitionClass } from "@/lib/hover-surfaces";
 import { cn } from "@/lib/utils";
+
+const QR_DIALOG_CANVAS_ID = "link-qr-dialog-canvas";
 
 type LinkQrTarget = {
   title: string;
@@ -94,32 +98,21 @@ export function LinkQrDialogProvider({ children }: { children: ReactNode }) {
           if (!nextOpen) closeDialog();
         }}
       >
-        <DialogContent className="max-w-[min(100vw-1.5rem,24rem)] gap-3 p-4 sm:max-w-sm sm:gap-4">
+        <DialogContent className="max-w-[min(100vw-1.5rem,28rem)] gap-3 p-4 sm:max-w-lg sm:gap-4">
           {target ? (
             <>
               <DialogHeader className="pr-8 text-left">
                 <DialogTitle>QR Code</DialogTitle>
-                <DialogDescription className="break-words">
-                  {target.title}
+                <DialogDescription className="text-pretty leading-relaxed">
+                  Escaneie para abrir o link curto de “{target.title}”.
                 </DialogDescription>
               </DialogHeader>
 
-              <div
-                className={cn(
-                  "flex w-full min-w-0 flex-col items-stretch gap-3 rounded-xl border border-border bg-muted/50 p-3 sm:items-center sm:gap-4 sm:p-4",
-                  hoverTransitionClass,
-                  hoverSurfaceClass,
-                )}
-              >
-                <LinkQrCode
-                  shortUrl={target.shortUrl}
-                  className="max-w-[min(100%,16.5rem)]"
-                  caption="Escaneie para abrir o link curto (redireciona para o destino)."
-                />
-                <code className="block w-full min-w-0 break-all rounded-lg bg-background px-3 py-2 font-mono text-[11px] leading-relaxed text-muted-foreground ring-1 ring-foreground/10 sm:text-xs">
-                  {target.shortUrl}
-                </code>
-              </div>
+              <LinkQrActionsPanel
+                shortUrl={target.shortUrl}
+                slug={slugFromShortUrl(target.shortUrl)}
+                canvasId={QR_DIALOG_CANVAS_ID}
+              />
 
               <DialogFooter className="border-0 bg-transparent p-0 sm:justify-stretch">
                 <Button

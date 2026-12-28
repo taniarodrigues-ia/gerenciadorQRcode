@@ -93,46 +93,80 @@ function formatDataLabel(value: unknown): string {
   return Number.isFinite(n) && n !== 0 ? n.toLocaleString("pt-BR") : "";
 }
 
-/** Rótulo da rosca: quantidade e percentual, do lado de fora da fatia. */
-function renderStatusSliceLabel(props: {
-  cx?: number;
-  cy?: number;
-  midAngle?: number;
-  outerRadius?: number;
-  value?: number;
-  percent?: number;
+/** Arco mínimo de uma fatia (fração da rosca), para o rótulo caber dentro dela. */
+const MIN_SLICE_SHARE = 0.05;
+/** Largura (px) a partir da qual o rótulo cabe em duas linhas, na horizontal. */
+const TWO_LINE_LABEL_MIN_ARC = 44;
+
+function formatShare(value: number, total: number): string {
+  const pct = total > 0 ? (value / total) * 100 : 0;
+  if (pct > 0 && pct < 1) return "<1%";
+  // Só mostra 100% quando é mesmo o total.
+  const shown = value < total ? Math.min(99, Math.round(pct)) : 100;
+  return `${shown}%`;
+}
+
+/** Quantidade e percentual dentro da fatia; nas finas, numa linha só ao longo do raio. */
+function StatusSliceLabel({
+  cx,
+  cy,
+  midAngle,
+  startAngle,
+  endAngle,
+  innerRadius,
+  outerRadius,
+  count,
+  share,
+  color,
+}: {
+  cx: number;
+  cy: number;
+  midAngle: number;
+  startAngle: number;
+  endAngle: number;
+  innerRadius: number;
+  outerRadius: number;
+  count: number;
+  share: string;
+  color: string;
 }) {
-  const { cx, cy, midAngle, outerRadius, value, percent } = props;
-  if (
-    cx == null ||
-    cy == null ||
-    midAngle == null ||
-    outerRadius == null ||
-    !value
-  ) {
-    return null;
-  }
+  const radius = (innerRadius + outerRadius) / 2;
   const radians = (-midAngle * Math.PI) / 180;
-  const radius = outerRadius + 16;
   const x = cx + radius * Math.cos(radians);
   const y = cy + radius * Math.sin(radians);
-  const pct = (percent ?? 0) * 100;
-  const pctLabel =
-    pct > 0 && pct < 1
-      ? "<1%"
-      : `${pct.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%`;
+  const arcWidth = (Math.abs(endAngle - startAngle) * Math.PI * radius) / 180;
+  const countLabel = count.toLocaleString("pt-BR");
+  const textProps = {
+    x,
+    y,
+    fill: color,
+    textAnchor: "middle",
+    dominantBaseline: "central",
+    pointerEvents: "none",
+  } as const;
+
+  if (arcWidth < TWO_LINE_LABEL_MIN_ARC) {
+    // Na metade esquerda gira mais 180° para o texto não ficar de ponta-cabeça.
+    const rotation = -midAngle + (Math.cos(radians) < 0 ? 180 : 0);
+    return (
+      <text
+        {...textProps}
+        fontSize={10}
+        fontWeight={600}
+        transform={`rotate(${rotation} ${x} ${y})`}
+      >
+        {`${countLabel} (${share})`}
+      </text>
+    );
+  }
 
   return (
-    <text
-      x={x}
-      y={y}
-      textAnchor={x >= cx ? "start" : "end"}
-      dominantBaseline="central"
-      {...DATA_LABEL_STYLE}
-    >
-      {value.toLocaleString("pt-BR")}
-      <tspan fill="var(--muted-foreground)" fontWeight={500}>
-        {` (${pctLabel})`}
+    <text {...textProps} fontSize={12} fontWeight={700}>
+      <tspan x={x} dy="-0.55em">
+        {countLabel}
+      </tspan>
+      <tspan x={x} dy="1.2em" fontSize={11} fontWeight={500}>
+        {share}
       </tspan>
     </text>
   );
@@ -315,6 +349,17 @@ export function DashboardAnalyticsCharts({
     (sum, slice) => sum + slice.value,
     0,
   );
+  // O arco tem um mínimo; os números exibidos são sempre os reais.
+  const statusChartData = linkStatusSlices.map((slice) => ({
+    ...slice,
+    arc: Math.max(slice.value, statusTotal * MIN_SLICE_SHARE),
+  }));
+  const statusLabelColor = (status: LinkStatusSlice["status"]) => {
+    // Fatia apagada deixa ver o fundo do card: usa a cor de texto do tema.
+    if (opacityFor("statuses", status) < 1) return "var(--foreground)";
+    // A 1ª cor é clara em todos os temas; as outras são escuras.
+    return status === "sem_expiracao" ? "oklch(0.25 0 0)" : "white";
+  };
   const periodTotal = useMemo(
     () => linksCreatedDaily.reduce((sum, point) => sum + point.count, 0),
     [linksCreatedDaily],
@@ -541,23 +586,64 @@ export function DashboardAnalyticsCharts({
                 key={`status-${chartThemeKey}`}
                 config={statusChartConfig}
                 className={cn(
-                  "mx-auto aspect-square h-[min(220px,70vw)] max-h-[240px] w-full",
+                  "mx-auto aspect-square h-[min(280px,70vw)] w-full",
                   clickableClass,
                 )}
               >
                 <PieChart>
                   <ChartTooltip
-                    content={<ChartTooltipContent hideLabel nameKey="status" />}
+                    content={
+                      <ChartTooltipContent
+                        hideLabel
+                        formatter={(_value, _name, item) => {
+                          const slice = item.payload as LinkStatusSlice;
+                          return (
+                            <>
+                              <span
+                                className="size-2.5 shrink-0 rounded-[2px]"
+                                style={{
+                                  backgroundColor: statusFills[slice.status],
+                                }}
+                              />
+                              <span className="text-muted-foreground">
+                                {slice.label}
+                              </span>
+                              <span className="ml-auto font-medium tabular-nums">
+                                {slice.value.toLocaleString("pt-BR")} (
+                                {formatShare(slice.value, statusTotal)})
+                              </span>
+                            </>
+                          );
+                        }}
+                      />
+                    }
                   />
                   <Pie
-                    data={linkStatusSlices}
-                    dataKey="value"
+                    data={statusChartData}
+                    dataKey="arc"
                     nameKey="status"
-                    innerRadius="48%"
-                    outerRadius="68%"
-                    label={renderStatusSliceLabel}
+                    innerRadius="56%"
+                    outerRadius="96%"
+                    label={(props) => {
+                      const slice = linkStatusSlices[props.index ?? -1];
+                      if (!slice) return null;
+                      return (
+                        <StatusSliceLabel
+                          cx={Number(props.cx)}
+                          cy={Number(props.cy)}
+                          midAngle={props.midAngle ?? 0}
+                          startAngle={props.startAngle ?? 0}
+                          endAngle={props.endAngle ?? 0}
+                          innerRadius={Number(props.innerRadius)}
+                          outerRadius={Number(props.outerRadius)}
+                          count={slice.value}
+                          share={formatShare(slice.value, statusTotal)}
+                          color={statusLabelColor(slice.status)}
+                        />
+                      );
+                    }}
                     labelLine={false}
-                    paddingAngle={3}
+                    paddingAngle={linkStatusSlices.length > 1 ? 1.5 : 0}
                     stroke="var(--dashboard-chart-card-bg, var(--card))"
                     strokeWidth={3}
                     onClick={(_, index, event) => {

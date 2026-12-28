@@ -1,3 +1,5 @@
+import { APP_TIME_ZONE } from "@/lib/app-time-zone";
+
 export type LinkExpirationStatus = "none" | "active" | "expired";
 
 export function getLinkExpirationStatus(
@@ -12,6 +14,7 @@ export function formatLinkDateTime(iso: string): string {
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
     timeStyle: "short",
+    timeZone: APP_TIME_ZONE,
   }).format(new Date(iso));
 }
 

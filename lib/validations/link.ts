@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseAppDateTime } from "@/lib/app-time-zone";
 
 export const slugUnavailableMessage = "Slug indisponível.";
 
@@ -150,7 +151,7 @@ export const createLinkSchema = z
       return;
     }
 
-    const parsed = new Date(data.expiresAt);
+    const parsed = parseAppDateTime(data.expiresAt);
     if (Number.isNaN(parsed.getTime())) {
       ctx.addIssue({
         code: "custom",
@@ -170,7 +171,7 @@ export const createLinkSchema = z
   });
 
 export function expiresAtToIso(value: string): string {
-  return new Date(value).toISOString();
+  return parseAppDateTime(value).toISOString();
 }
 
 export type CreateLinkInput = z.infer<typeof createLinkSchema>;

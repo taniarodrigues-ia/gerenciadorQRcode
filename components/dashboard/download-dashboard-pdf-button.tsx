@@ -9,6 +9,7 @@ import {
 } from "@/lib/dashboard/capture";
 import { useDashboardFilters } from "@/components/dashboard/dashboard-filters";
 import { Button } from "@/components/ui/button";
+import { APP_TIME_ZONE } from "@/lib/app-time-zone";
 import { formatDayLabel } from "@/lib/dashboard/day-label";
 import type { DashboardFilters } from "@/lib/dashboard/dashboard-filters";
 import { withLightTheme } from "@/lib/dashboard/with-light-theme";
@@ -112,6 +113,7 @@ export function DownloadDashboardPdfButton({
       const generatedAt = now.toLocaleString("pt-BR", {
         dateStyle: "short",
         timeStyle: "short",
+        timeZone: APP_TIME_ZONE,
       });
       let cursorY = MARGIN + 10;
       pdf.text(`Gerado em ${generatedAt}`, MARGIN, cursorY);

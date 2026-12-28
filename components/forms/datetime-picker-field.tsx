@@ -21,7 +21,8 @@ import {
 } from "@/lib/datetime-picker";
 import { requiredFieldMessages } from "@/lib/required-field-messages";
 import { toast } from "@/lib/toast";
-import { cn, toDatetimeLocalValue } from "@/lib/utils";
+import { fromAppWallClock, toAppWallClock } from "@/lib/app-time-zone";
+import { cn } from "@/lib/utils";
 
 type DatetimePickerFieldProps = {
   id?: string;
@@ -50,7 +51,8 @@ export function DatetimePickerField({
   const [localError, setLocalError] = useState<string | null>(null);
   const [requiredHint, setRequiredHint] = useState<string | null>(null);
 
-  const base = value ?? minDateTime;
+  // Calendário e seletores trabalham no relógio de Brasília.
+  const base = toAppWallClock(value ?? minDateTime);
   const [draftDay, setDraftDay] = useState<Date>(base);
   const [draftHour, setDraftHour] = useState(base.getHours());
   const [draftMinute, setDraftMinute] = useState(base.getMinutes());
@@ -58,7 +60,7 @@ export function DatetimePickerField({
   const displayError = error ?? localError ?? requiredHint ?? undefined;
 
   function syncDraftFromValue() {
-    const next = value ?? minDateTime;
+    const next = toAppWallClock(value ?? minDateTime);
     setDraftDay(next);
     setDraftHour(next.getHours());
     setDraftMinute(next.getMinutes());
@@ -66,15 +68,7 @@ export function DatetimePickerField({
   }
 
   function applySelection() {
-    const candidate = new Date(
-      draftDay.getFullYear(),
-      draftDay.getMonth(),
-      draftDay.getDate(),
-      draftHour,
-      draftMinute,
-      0,
-      0,
-    );
+    const candidate = fromAppWallClock(draftDay, draftHour, draftMinute);
 
     if (candidate.getTime() <= Date.now()) {
       const message = "Escolha um horário futuro (não pode ser agora).";
@@ -150,7 +144,7 @@ export function DatetimePickerField({
                 if (day) setDraftDay(day);
               }}
               defaultMonth={draftDay}
-              disabled={{ before: startOfDay(minDateTime) }}
+              disabled={{ before: startOfDay(toAppWallClock(minDateTime)) }}
             />
           </div>
 
@@ -213,7 +207,7 @@ export function DatetimePickerField({
         <input
           type="hidden"
           name={name}
-          value={toDatetimeLocalValue(value)}
+          value={value.toISOString()}
           required={required}
         />
       ) : null}

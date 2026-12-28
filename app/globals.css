@@ -236,8 +236,79 @@
   border-left-width: 4px;
 }
 
-/* Cards de gráficos: tint e brilho seguem --primary / --chart-* da paleta */
+/* Menu lateral: branco em repouso; faixa e brilho do tema só no hover. */
+.app-sidebar-nav-button.links-elevated-accent.links-elevated-surface {
+  border-left-color: color-mix(in oklch, var(--primary) 22%, var(--border));
+}
+
+.app-sidebar-nav-button.links-elevated-accent.links-elevated-surface svg {
+  color: color-mix(in oklch, var(--foreground) 55%, var(--muted-foreground));
+  transition: color 0.28s ease;
+}
+
+.app-sidebar-nav-button.links-elevated-accent.links-elevated-surface:hover {
+  background-color: color-mix(
+    in oklch,
+    var(--primary) 4%,
+    var(--card)
+  ) !important;
+  border-color: color-mix(in oklch, var(--primary) 28%, var(--border));
+  border-left-color: color-mix(in oklch, var(--primary) 92%, var(--foreground));
+  color: var(--foreground);
+  transform: translateY(-3px) scale(1.01);
+  box-shadow:
+    0 8px 22px color-mix(in oklch, var(--primary) 18%, rgb(0 0 0 / 0.12)),
+    0 3px 8px color-mix(in oklch, var(--primary) 12%, rgb(0 0 0 / 0.06)),
+    inset 0 1px 0
+      color-mix(in oklch, var(--primary) 14%, rgb(255 255 255 / 0.95));
+}
+
+.app-sidebar-nav-button.links-elevated-accent.links-elevated-surface:hover svg {
+  color: var(--primary);
+}
+
+.app-sidebar-nav-button.links-elevated-accent.links-elevated-surface[data-active="true"] {
+  background-color: var(--card);
+  color: var(--foreground);
+}
+
+.app-sidebar-nav-button.links-elevated-accent.links-elevated-surface[data-active="true"]:hover {
+  background-color: color-mix(
+    in oklch,
+    var(--primary) 5%,
+    var(--card)
+  ) !important;
+}
+
+.dark
+  .app-sidebar-nav-button.links-elevated-accent.links-elevated-surface:hover {
+  background-color: color-mix(
+    in oklch,
+    var(--primary) 10%,
+    var(--card)
+  ) !important;
+  box-shadow:
+    0 10px 24px color-mix(in oklch, var(--primary) 22%, rgb(0 0 0 / 0.5)),
+    0 3px 8px rgb(0 0 0 / 0.35),
+    inset 0 1px 0
+      color-mix(in oklch, var(--primary) 12%, rgb(255 255 255 / 0.1));
+}
+
+/* Cards de gráficos: fundo neutro; paleta e brilho só no hover (como cards de link). */
 .dashboard-chart-card.links-elevated-surface {
+  --dashboard-chart-tint: 0%;
+  --dashboard-chart-glow: 0%;
+  --dashboard-chart-card-bg: var(--card);
+  --dashboard-chart-grid-stroke: var(--border);
+  background-color: var(--card);
+  border-color: var(--border);
+  border-left-color: color-mix(in oklch, var(--primary) 22%, var(--border));
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    inset 0 1px 0 rgb(255 255 255 / 0.85);
+}
+
+.dashboard-chart-card.links-elevated-surface:hover {
   --dashboard-chart-tint: 4%;
   --dashboard-chart-glow: 10%;
   --dashboard-chart-card-bg: color-mix(
@@ -251,68 +322,62 @@
     var(--border)
   );
   background-color: var(--dashboard-chart-card-bg);
-  border-color: color-mix(in oklch, var(--primary) 20%, var(--border));
-  border-left-color: var(--primary);
+  border-color: color-mix(in oklch, var(--primary) 32%, var(--border));
+  border-left-color: color-mix(in oklch, var(--primary) 92%, var(--foreground));
   box-shadow:
-    0 1px 3px rgb(0 0 0 / 0.06),
+    0 8px 22px color-mix(in oklch, var(--primary) 18%, rgb(0 0 0 / 0.12)),
     0 4px 16px
       color-mix(
         in oklch,
         var(--primary) var(--dashboard-chart-glow),
         transparent
       ),
-    inset 0 1px 0
-      color-mix(in oklch, var(--primary) 12%, rgb(255 255 255 / 0.9));
-}
-
-.dashboard-chart-card.links-elevated-surface:hover {
-  border-color: color-mix(in oklch, var(--primary) 32%, var(--border));
-  border-left-color: color-mix(in oklch, var(--primary) 92%, var(--foreground));
-  box-shadow:
-    0 8px 22px color-mix(in oklch, var(--primary) 18%, rgb(0 0 0 / 0.12)),
     0 3px 8px color-mix(in oklch, var(--primary) 12%, rgb(0 0 0 / 0.06)),
     inset 0 1px 0
       color-mix(in oklch, var(--primary) 14%, rgb(255 255 255 / 0.95));
+  transform: translateY(-3px) scale(1.005);
 }
 
-html[data-palette="lima"] .dashboard-chart-card.links-elevated-surface,
-html[data-palette="ciano"] .dashboard-chart-card.links-elevated-surface,
-html[data-palette="esmeralda"] .dashboard-chart-card.links-elevated-surface,
+html[data-palette="lima"] .dashboard-chart-card.links-elevated-surface:hover,
+html[data-palette="ciano"] .dashboard-chart-card.links-elevated-surface:hover,
+html[data-palette="esmeralda"]
+  .dashboard-chart-card.links-elevated-surface:hover,
 html[data-palette="laranja-claro"]
-  .dashboard-chart-card.links-elevated-surface {
+  .dashboard-chart-card.links-elevated-surface:hover {
   --dashboard-chart-tint: 8%;
   --dashboard-chart-glow: 18%;
 }
 
 .dark .dashboard-chart-card.links-elevated-surface {
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.dark .dashboard-chart-card.links-elevated-surface:hover {
   --dashboard-chart-tint: 10%;
   --dashboard-chart-glow: 14%;
   box-shadow:
-    0 2px 4px rgb(0 0 0 / 0.4),
+    0 10px 24px color-mix(in oklch, var(--primary) 22%, rgb(0 0 0 / 0.5)),
     0 4px 18px
       color-mix(
         in oklch,
         var(--primary) var(--dashboard-chart-glow),
         transparent
       ),
-    inset 0 1px 0
-      color-mix(in oklch, var(--primary) 10%, rgb(255 255 255 / 0.08));
-}
-
-.dark .dashboard-chart-card.links-elevated-surface:hover {
-  box-shadow:
-    0 10px 24px color-mix(in oklch, var(--primary) 22%, rgb(0 0 0 / 0.5)),
     0 3px 8px rgb(0 0 0 / 0.35),
     inset 0 1px 0
       color-mix(in oklch, var(--primary) 12%, rgb(255 255 255 / 0.1));
 }
 
-html.dark[data-palette="lima"] .dashboard-chart-card.links-elevated-surface,
-html.dark[data-palette="ciano"] .dashboard-chart-card.links-elevated-surface,
+html.dark[data-palette="lima"]
+  .dashboard-chart-card.links-elevated-surface:hover,
+html.dark[data-palette="ciano"]
+  .dashboard-chart-card.links-elevated-surface:hover,
 html.dark[data-palette="esmeralda"]
-  .dashboard-chart-card.links-elevated-surface,
+  .dashboard-chart-card.links-elevated-surface:hover,
 html.dark[data-palette="laranja-claro"]
-  .dashboard-chart-card.links-elevated-surface {
+  .dashboard-chart-card.links-elevated-surface:hover {
   --dashboard-chart-tint: 14%;
   --dashboard-chart-glow: 20%;
 }
@@ -322,6 +387,14 @@ html.dark[data-palette="laranja-claro"]
   height: 1.125rem;
   flex-shrink: 0;
   border-radius: 9999px;
+  background: color-mix(in oklch, var(--primary) 35%, var(--border));
+  box-shadow: none;
+  transition:
+    background 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.dashboard-chart-card:hover .dashboard-chart-card-mark {
   background: linear-gradient(
     180deg,
     var(--primary) 0%,
@@ -331,6 +404,11 @@ html.dark[data-palette="laranja-claro"]
 }
 
 .dashboard-chart-card .dashboard-chart-legend-row {
+  border-color: var(--border);
+  transition: border-color 0.28s ease;
+}
+
+.dashboard-chart-card:hover .dashboard-chart-legend-row {
   border-color: color-mix(in oklch, var(--primary) 14%, var(--border));
 }
 
@@ -340,17 +418,93 @@ html.dark[data-palette="laranja-claro"]
   color: var(--primary);
 }
 
+/* Métricas do dashboard: fundo neutro; cor do tema só no hover (como cards de link). */
+.dashboard-stat-card.dashboard-chart-card.links-elevated-surface {
+  --dashboard-chart-tint: 0%;
+  --dashboard-chart-glow: 0%;
+  --dashboard-chart-card-bg: var(--card);
+  background-color: var(--card);
+  border-color: var(--border);
+  border-left-color: color-mix(in oklch, var(--primary) 22%, var(--border));
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    inset 0 1px 0 rgb(255 255 255 / 0.85);
+}
+
+.dashboard-stat-card.dashboard-chart-card.links-elevated-surface:hover {
+  --dashboard-chart-tint: 4%;
+  --dashboard-chart-glow: 10%;
+  --dashboard-chart-card-bg: color-mix(
+    in oklch,
+    var(--primary) var(--dashboard-chart-tint),
+    var(--card)
+  );
+  background-color: var(--dashboard-chart-card-bg);
+  border-color: color-mix(in oklch, var(--primary) 32%, var(--border));
+  border-left-color: color-mix(in oklch, var(--primary) 92%, var(--foreground));
+  box-shadow:
+    0 8px 22px color-mix(in oklch, var(--primary) 18%, rgb(0 0 0 / 0.12)),
+    0 3px 8px color-mix(in oklch, var(--primary) 12%, rgb(0 0 0 / 0.06)),
+    inset 0 1px 0
+      color-mix(in oklch, var(--primary) 14%, rgb(255 255 255 / 0.95));
+  transform: translateY(-3px) scale(1.01);
+}
+
+.dashboard-stat-card .dashboard-stat-card-icon {
+  background-color: var(--background);
+  border-color: color-mix(in oklch, var(--border) 90%, var(--foreground));
+  color: color-mix(in oklch, var(--foreground) 55%, var(--muted-foreground));
+}
+
+.dashboard-stat-card:hover .dashboard-stat-card-icon {
+  background-color: color-mix(in oklch, var(--primary) 14%, var(--card));
+  border-color: color-mix(in oklch, var(--primary) 24%, var(--border));
+  color: var(--primary);
+}
+
+.dashboard-stat-card-icon-alert {
+  color: color-mix(in oklch, var(--destructive) 70%, var(--foreground));
+}
+
+.dashboard-stat-card:hover .dashboard-stat-card-icon-alert {
+  background-color: color-mix(in oklch, var(--destructive) 12%, var(--card));
+  border-color: color-mix(in oklch, var(--destructive) 28%, var(--border));
+  color: var(--destructive);
+}
+
+.dashboard-stat-card-mark {
+  width: 0.2rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--primary) 35%, var(--border));
+  transition:
+    background 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.dashboard-stat-card:hover .dashboard-stat-card-mark {
+  background: linear-gradient(
+    180deg,
+    var(--primary) 0%,
+    color-mix(in oklch, var(--chart-2) 70%, var(--primary)) 100%
+  );
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--primary) 28%, transparent);
+}
+
 .dashboard-stat-card-alert.dashboard-chart-card.links-elevated-accent.links-elevated-surface {
+  --dashboard-chart-card-bg: var(--card);
+  border-left-color: color-mix(in oklch, var(--destructive) 28%, var(--border));
+  border-color: var(--border);
+}
+
+.dashboard-stat-card-alert.dashboard-chart-card.links-elevated-surface:hover {
   --dashboard-chart-card-bg: color-mix(
     in oklch,
     var(--destructive) 7%,
     var(--card)
   );
-  border-left-color: var(--destructive);
-  border-color: color-mix(in oklch, var(--destructive) 22%, var(--border));
-}
-
-.dashboard-stat-card-alert.dashboard-chart-card.links-elevated-surface:hover {
+  background-color: var(--dashboard-chart-card-bg);
   border-left-color: color-mix(
     in oklch,
     var(--destructive) 88%,
@@ -359,24 +513,32 @@ html.dark[data-palette="laranja-claro"]
   border-color: color-mix(in oklch, var(--destructive) 30%, var(--border));
 }
 
-.dashboard-stat-card-mark {
-  width: 0.2rem;
-  height: 0.875rem;
-  flex-shrink: 0;
-  border-radius: 9999px;
-  background: linear-gradient(
-    180deg,
-    var(--primary) 0%,
-    color-mix(in oklch, var(--chart-2) 70%, var(--primary)) 100%
-  );
+.dashboard-stat-card-alert .dashboard-stat-card-mark {
+  background: color-mix(in oklch, var(--destructive) 35%, var(--border));
 }
 
-.dashboard-stat-card-alert .dashboard-stat-card-mark {
+.dashboard-stat-card-alert:hover .dashboard-stat-card-mark {
   background: linear-gradient(
     180deg,
     var(--destructive) 0%,
     color-mix(in oklch, var(--destructive) 65%, var(--chart-5)) 100%
   );
+}
+
+.dark .dashboard-stat-card.dashboard-chart-card.links-elevated-surface {
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.35),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+.dark .dashboard-stat-card.dashboard-chart-card.links-elevated-surface:hover {
+  --dashboard-chart-tint: 10%;
+  --dashboard-chart-glow: 14%;
+  box-shadow:
+    0 10px 24px color-mix(in oklch, var(--primary) 22%, rgb(0 0 0 / 0.5)),
+    0 3px 8px rgb(0 0 0 / 0.35),
+    inset 0 1px 0
+      color-mix(in oklch, var(--primary) 12%, rgb(255 255 255 / 0.1));
 }
 
 /* QR Code: relevo 3D com sombra na cor do tema (--primary) */

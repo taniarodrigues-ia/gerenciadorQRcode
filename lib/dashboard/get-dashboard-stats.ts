@@ -26,6 +26,7 @@ export type DashboardStats = {
   activeCount: number;
   withExpirationCount: number;
   expiredCount: number;
+  totalClicks: number;
   recentLinks: LinkListItem[];
   linksCreatedDaily: LinksCreatedDailyPoint[];
   linkStatusSlices: LinkStatusSlice[];
@@ -42,6 +43,7 @@ type FilteredStatsJson = {
   total: number;
   with_expiration: number;
   expired: number;
+  total_clicks: number;
   daily: { day: string; count: number }[];
   statuses: { status: LinkStatusSlice["status"]; count: number }[];
   tags: { tag_id: string; tag_name: string; count: number }[];
@@ -112,6 +114,7 @@ async function fetchFilteredStats(
     activeCount: Math.max(0, totalLinks - expiredCount),
     withExpirationCount: Number(stats.with_expiration),
     expiredCount,
+    totalClicks: Number(stats.total_clicks ?? 0),
     recentLinks: stats.recent.map((link) => ({
       id: link.id,
       slug: link.slug,
@@ -157,6 +160,7 @@ async function fetchUnfilteredStats(): Promise<DashboardStats> {
     linksPage,
     expiredResult,
     withExpirationResult,
+    totalClicksResult,
     linksCreatedDaily,
     topTags,
   ] = await Promise.all([
@@ -170,6 +174,7 @@ async function fetchUnfilteredStats(): Promise<DashboardStats> {
       .from("links")
       .select("id", { count: "exact", head: true })
       .not("expires_at", "is", null),
+    supabase.rpc("dashboard_total_clicks"),
     fetchLinksCreatedDaily(DASHBOARD_CREATED_CHART_DAYS),
     fetchTopTags(TOP_TAGS_LIMIT),
   ]);
@@ -178,11 +183,14 @@ async function fetchUnfilteredStats(): Promise<DashboardStats> {
   const expiredCount = expiredResult.count ?? 0;
   const withExpirationCount = withExpirationResult.count ?? 0;
 
+  const totalClicks = Number(totalClicksResult.data ?? 0);
+
   return {
     totalLinks,
     activeCount: Math.max(0, totalLinks - expiredCount),
     withExpirationCount,
     expiredCount,
+    totalClicks,
     recentLinks: linksPage.items,
     linksCreatedDaily,
     linkStatusSlices: buildLinkStatusSlices({

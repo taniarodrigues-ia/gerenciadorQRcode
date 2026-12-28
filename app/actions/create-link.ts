@@ -5,6 +5,7 @@ import { getAppBaseUrl } from "@/lib/utils";
 import {
   createLinkSchema,
   expiresAtToIso,
+  normalizeDestinationUrl,
   slugUnavailableMessage,
 } from "@/lib/validations/link";
 
@@ -26,6 +27,8 @@ export type CreateLinkState =
         customSlug?: string[];
         tagIds?: string[];
         expiresAt?: string[];
+        inactiveDestinationUrl?: string[];
+        expiredDestinationUrl?: string[];
       };
     };
 
@@ -40,6 +43,9 @@ export async function createLink(
     tagIds: formData.getAll("tagIds"),
     linkExpires: formData.get("linkExpires"),
     expiresAt: formData.get("expiresAt"),
+    linkActive: formData.get("linkActive"),
+    inactiveDestinationUrl: formData.get("inactiveDestinationUrl"),
+    expiredDestinationUrl: formData.get("expiredDestinationUrl"),
   });
 
   if (!parsed.success) {
@@ -53,13 +59,32 @@ export async function createLink(
         customSlug: flat.customSlug,
         tagIds: flat.tagIds,
         expiresAt: flat.expiresAt,
+        inactiveDestinationUrl: flat.inactiveDestinationUrl,
+        expiredDestinationUrl: flat.expiredDestinationUrl,
       },
     };
   }
 
-  const { title, destinationUrl, customSlug, tagIds, linkExpires, expiresAt } =
-    parsed.data;
+  const {
+    title,
+    destinationUrl,
+    customSlug,
+    tagIds,
+    linkExpires,
+    expiresAt,
+    linkActive,
+    inactiveDestinationUrl,
+    expiredDestinationUrl,
+  } = parsed.data;
   const expiresAtIso = linkExpires ? expiresAtToIso(expiresAt) : null;
+  const inactiveDestinationUrlDb =
+    !linkActive || !inactiveDestinationUrl.trim()
+      ? null
+      : normalizeDestinationUrl(inactiveDestinationUrl);
+  const expiredDestinationUrlDb =
+    !linkExpires || !expiredDestinationUrl.trim()
+      ? null
+      : normalizeDestinationUrl(expiredDestinationUrl);
 
   try {
     const supabase = await createClient();
@@ -72,6 +97,9 @@ export async function createLink(
           title,
           destination_url: destinationUrl,
           expires_at: expiresAtIso,
+          is_active: linkActive,
+          inactive_destination_url: inactiveDestinationUrlDb,
+          expired_destination_url: expiredDestinationUrlDb,
         })
         .select("id, slug, destination_url")
         .single();

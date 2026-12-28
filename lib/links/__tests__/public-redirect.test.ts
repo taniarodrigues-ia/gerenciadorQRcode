@@ -5,6 +5,8 @@ const baseUrl = "https://app.test";
 const future = new Date(2030, 0, 1).toISOString();
 const past = new Date(2020, 0, 1).toISOString();
 
+const expiredUrlNull = { expired_destination_url: null as string | null };
+
 describe("resolvePublicRedirectTarget", () => {
   it("envia ao destino quando ativo e sem expiração", () => {
     expect(
@@ -14,6 +16,7 @@ describe("resolvePublicRedirectTarget", () => {
           expires_at: null,
           is_active: true,
           inactive_destination_url: null,
+          ...expiredUrlNull,
         },
         { baseUrl },
       ),
@@ -28,6 +31,7 @@ describe("resolvePublicRedirectTarget", () => {
           expires_at: past,
           is_active: false,
           inactive_destination_url: "https://pausa.com",
+          expired_destination_url: "https://exp.com",
         },
         { baseUrl, now: Date.now() },
       ),
@@ -42,6 +46,7 @@ describe("resolvePublicRedirectTarget", () => {
           expires_at: null,
           is_active: false,
           inactive_destination_url: null,
+          ...expiredUrlNull,
         },
         { baseUrl },
       ),
@@ -56,10 +61,26 @@ describe("resolvePublicRedirectTarget", () => {
           expires_at: past,
           is_active: true,
           inactive_destination_url: null,
+          ...expiredUrlNull,
         },
         { baseUrl, now: new Date(2026, 5, 1).getTime() },
       ),
     ).toEqual({ kind: "expired", url: `${baseUrl}/link-expirado` });
+  });
+
+  it("usa URL customizada quando expirado", () => {
+    expect(
+      resolvePublicRedirectTarget(
+        {
+          destination_url: "https://destino.com",
+          expires_at: past,
+          is_active: true,
+          inactive_destination_url: null,
+          expired_destination_url: "https://campanha-acabou.com",
+        },
+        { baseUrl, now: new Date(2026, 5, 1).getTime() },
+      ),
+    ).toEqual({ kind: "expired", url: "https://campanha-acabou.com" });
   });
 
   it("aceita expiração futura e vai ao destino", () => {
@@ -70,6 +91,7 @@ describe("resolvePublicRedirectTarget", () => {
           expires_at: future,
           is_active: true,
           inactive_destination_url: null,
+          ...expiredUrlNull,
         },
         { baseUrl, now: new Date(2026, 5, 1).getTime() },
       ),

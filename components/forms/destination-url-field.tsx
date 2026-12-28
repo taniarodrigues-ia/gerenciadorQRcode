@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import { FieldCallout } from "@/components/ui/field-callout";
 import {
@@ -19,15 +19,25 @@ import { cn } from "@/lib/utils";
 type DestinationUrlFieldProps = {
   error?: string;
   defaultHost?: string;
+  fieldName?: string;
+  inputId?: string;
+  label?: string;
+  required?: boolean;
   requiredStyle?: FieldRequiredStyle;
   helpStyle?: "full" | "compact";
+  helpText?: ReactNode;
 };
 
 export function DestinationUrlField({
   error,
   defaultHost = "",
+  fieldName = "destinationUrl",
+  inputId = "destinationUrl",
+  label = "URL de destino",
+  required = true,
   requiredStyle = "hint",
   helpStyle = "full",
+  helpText,
 }: DestinationUrlFieldProps) {
   const [host, setHost] = useState(defaultHost);
   const [localHint, setLocalHint] = useState<string | null>(null);
@@ -47,19 +57,19 @@ export function DestinationUrlField({
 
   return (
     <div className="space-y-2">
-      <Label htmlFor="destinationUrl">
-        URL de destino
-        <FieldRequiredMark style={requiredStyle} />
+      <Label htmlFor={inputId}>
+        {label}
+        {required ? <FieldRequiredMark style={requiredStyle} /> : null}
       </Label>
 
-      <input type="hidden" name="destinationUrl" value={host} />
+      <input type="hidden" name={fieldName} value={host} />
 
       <div className={shellClass}>
         <span className={cn(formCompoundPrefixClass, "max-w-none")} aria-hidden>
           https://
         </span>
         <input
-          id="destinationUrl"
+          id={inputId}
           type="text"
           inputMode="url"
           value={host}
@@ -73,6 +83,10 @@ export function DestinationUrlField({
             setHost(stripDestinationUrlForInput(pasted));
           }}
           onBlur={() => {
+            if (!required) {
+              setLocalHint(null);
+              return;
+            }
             if (!host.trim()) {
               setLocalHint(requiredFieldMessages.destinationUrl);
               return;
@@ -80,7 +94,7 @@ export function DestinationUrlField({
             setLocalHint(null);
           }}
           autoComplete="url"
-          required
+          required={required}
           aria-invalid={Boolean(calloutMessage)}
           aria-describedby={describedBy}
           className={formCompoundInputClass}
@@ -96,7 +110,9 @@ export function DestinationUrlField({
       ) : null}
 
       <p id="destination-url-help" className="text-sm text-muted-foreground">
-        {helpStyle === "compact" ? (
+        {helpText ? (
+          helpText
+        ) : helpStyle === "compact" ? (
           <>
             Digite apenas o endereço; o prefixo{" "}
             <span className="font-mono text-foreground/80">https://</span> já

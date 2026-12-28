@@ -2,18 +2,23 @@
 
 import { useMemo, useState } from "react";
 import { DatetimePickerField } from "@/components/forms/datetime-picker-field";
+import { DestinationUrlField } from "@/components/forms/destination-url-field";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/lib/toast";
 
 type LinkExpirationFieldsProps = {
   error?: string;
+  expiredUrlError?: string;
   defaultExpiresAt?: string | null;
+  defaultExpiredHost?: string;
 };
 
 export function LinkExpirationFields({
   error,
+  expiredUrlError,
   defaultExpiresAt = null,
+  defaultExpiredHost = "",
 }: LinkExpirationFieldsProps) {
   const [enabled, setEnabled] = useState(Boolean(defaultExpiresAt));
   const [expiresAt, setExpiresAt] = useState<Date | null>(() =>
@@ -33,7 +38,8 @@ export function LinkExpirationFields({
         <div className="space-y-1">
           <Label className="text-sm font-semibold">Esse link expira?</Label>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Defina quando o link deve deixar de funcionar.
+            Defina quando o link deve deixar de funcionar e, se quiser, para
+            qual URL redirecionar depois disso.
           </p>
         </div>
         <Switch
@@ -58,14 +64,35 @@ export function LinkExpirationFields({
       />
 
       {enabled ? (
-        <DatetimePickerField
-          name="expiresAt"
-          value={expiresAt}
-          onChange={setExpiresAt}
-          minDateTime={minDateTime}
-          error={error}
-          required
-        />
+        <>
+          <DatetimePickerField
+            name="expiresAt"
+            value={expiresAt}
+            onChange={setExpiresAt}
+            minDateTime={minDateTime}
+            error={error}
+            required
+          />
+          <DestinationUrlField
+            fieldName="expiredDestinationUrl"
+            inputId="expiredDestinationUrl"
+            label="Link de página expirada"
+            defaultHost={defaultExpiredHost}
+            required={false}
+            helpStyle="compact"
+            helpText={
+              <>
+                Opcional. Se ficar em branco, quem escanear o QR após a data
+                verá a página{" "}
+                <span className="font-mono text-foreground/80">
+                  /link-expirado
+                </span>{" "}
+                do gerenciador.
+              </>
+            }
+            error={expiredUrlError}
+          />
+        </>
       ) : null}
     </section>
   );

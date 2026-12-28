@@ -119,8 +119,8 @@ export function CreateLinkDialogProvider({
                 </DialogTitle>
                 <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
                   {isEdit
-                    ? "Atualize título, destino, slug, tags ou expiração deste link."
-                    : "Cadastre o destino. Após salvar, use Ver QR na listagem para imprimir o código."}
+                    ? "Atualize título, destino, slug, status, links alternativos, tags ou expiração deste link."
+                    : "Cadastre o destino e o status. Após salvar, use Ver QR na listagem para imprimir o código."}
                 </DialogDescription>
               </DialogHeader>
               <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5">

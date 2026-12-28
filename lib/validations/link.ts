@@ -16,6 +16,35 @@ function parseBooleanField(value: unknown): boolean {
   return value === true || value === "true" || value === "on";
 }
 
+function parseLinkActiveField(value: unknown): boolean {
+  if (value === false || value === "false") return false;
+  return parseBooleanField(value);
+}
+
+function parseOptionalUrlInput(value: unknown): string {
+  return value == null ? "" : String(value).trim();
+}
+
+function optionalRedirectDestinationUrl(
+  value: string,
+  ctx: z.RefinementCtx,
+  path: "inactiveDestinationUrl" | "expiredDestinationUrl",
+  invalidMessage: string,
+): string | null {
+  if (!value) return null;
+  const normalized = normalizeDestinationUrl(value);
+  const parsed = z.string().url().safeParse(normalized);
+  if (!parsed.success) {
+    ctx.addIssue({
+      code: "custom",
+      path: [path],
+      message: invalidMessage,
+    });
+    return null;
+  }
+  return normalized;
+}
+
 export function stripUrlSchemeForInput(value: string): string {
   return value.trim().replace(/^https?:\/\//i, "");
 }
@@ -81,11 +110,36 @@ export const createLinkSchema = z
       (value) => (value == null ? "" : String(value).trim()),
       z.string().default(""),
     ),
+    linkActive: z.preprocess(parseLinkActiveField, z.boolean().default(true)),
+    inactiveDestinationUrl: z.preprocess(
+      parseOptionalUrlInput,
+      z.string().default(""),
+    ),
+    expiredDestinationUrl: z.preprocess(
+      parseOptionalUrlInput,
+      z.string().default(""),
+    ),
   })
   .superRefine((data, ctx) => {
+    if (!data.linkActive) {
+      optionalRedirectDestinationUrl(
+        data.inactiveDestinationUrl,
+        ctx,
+        "inactiveDestinationUrl",
+        "Informe uma URL válida para o link inativo.",
+      );
+    }
+
     if (!data.linkExpires) {
       return;
     }
+
+    optionalRedirectDestinationUrl(
+      data.expiredDestinationUrl,
+      ctx,
+      "expiredDestinationUrl",
+      "Informe uma URL válida para o link de página expirada.",
+    );
 
     if (!data.expiresAt) {
       ctx.addIssue({

@@ -57,6 +57,9 @@ export async function duplicateLink(
         title,
         destination_url,
         expires_at,
+        is_active,
+        inactive_destination_url,
+        expired_destination_url,
         link_tags ( tag_id )
       `,
       )
@@ -90,6 +93,9 @@ export async function duplicateLink(
           title,
           destination_url: source.destination_url,
           expires_at: source.expires_at,
+          is_active: source.is_active ?? true,
+          inactive_destination_url: source.inactive_destination_url,
+          expired_destination_url: source.expired_destination_url,
         })
         .select("id, slug, destination_url")
         .maybeSingle();

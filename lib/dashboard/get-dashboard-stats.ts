@@ -119,6 +119,9 @@ async function fetchFilteredStats(
       destinationUrl: link.destination_url,
       createdAt: link.created_at,
       expiresAt: link.expires_at,
+      isActive: true,
+      inactiveDestinationUrl: null,
+      expiredDestinationUrl: null,
       tags: link.tags,
     })),
     linksCreatedDaily: stats.daily.map((row) => ({

@@ -6,6 +6,7 @@ export type PublicLinkRedirectRow = {
   expires_at: string | null;
   is_active: boolean;
   inactive_destination_url: string | null;
+  expired_destination_url: string | null;
 };
 
 export type PublicRedirectTarget =
@@ -38,7 +39,9 @@ export function resolvePublicRedirectTarget(
   }
 
   if (getLinkExpirationStatus(link.expires_at, now) === "expired") {
-    return { kind: "expired", url: expiredFallbackPageUrl(baseUrl) };
+    const expiredUrl =
+      link.expired_destination_url?.trim() || expiredFallbackPageUrl(baseUrl);
+    return { kind: "expired", url: expiredUrl };
   }
 
   return { kind: "destination", url: link.destination_url };

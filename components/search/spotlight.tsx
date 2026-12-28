@@ -19,6 +19,7 @@ import {
   Link2Icon,
   ListIcon,
   Loader2Icon,
+  MousePointerClickIcon,
   SearchIcon,
 } from "lucide-react";
 import type {
@@ -329,6 +330,13 @@ function SpotlightDialog({
               >
                 <LayoutDashboardIcon className="text-muted-foreground" />
                 <span>Ir para Dashboard</span>
+              </CommandItem>
+              <CommandItem
+                value="nav:cliques"
+                onSelect={() => go("/dashboard?aba=cliques")}
+              >
+                <MousePointerClickIcon className="text-muted-foreground" />
+                <span>Ir para Cliques</span>
               </CommandItem>
             </CommandGroup>
           </CommandList>

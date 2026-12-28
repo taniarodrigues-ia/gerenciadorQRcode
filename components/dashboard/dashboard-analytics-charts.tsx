@@ -158,6 +158,8 @@ const tagsChartConfig = {
 
 type DashboardAnalyticsChartsProps = {
   linksCreatedDaily: LinksCreatedDailyPoint[];
+  /** true quando cada ponto é um mês (períodos longos). */
+  createdByMonth: boolean;
   linkStatusSlices: LinkStatusSlice[];
   topTags: TopTagSlice[];
 };
@@ -256,6 +258,7 @@ function DonutCenterLabel({
 
 export function DashboardAnalyticsCharts({
   linksCreatedDaily,
+  createdByMonth,
   linkStatusSlices,
   topTags,
 }: DashboardAnalyticsChartsProps) {
@@ -286,6 +289,8 @@ export function DashboardAnalyticsCharts({
     state: MouseHandlerDataParam,
     event: React.MouseEvent,
   ) => {
+    // O filtro por clique é por dia; no gráfico mensal ele não se aplica.
+    if (createdByMonth) return;
     const index = clickedIndex(state);
     const point = index === null ? undefined : linksCreatedDaily[index];
     if (point) crossFilter.select("days", point.day, isAdditiveClick(event));
@@ -303,6 +308,8 @@ export function DashboardAnalyticsCharts({
   const selectedDayLabels = linksCreatedDaily
     .filter((point) => crossFilter.isSelected("days", point.day))
     .map((point) => point.label);
+
+  const { period } = crossFilter.filters;
 
   const statusTotal = linkStatusSlices.reduce(
     (sum, slice) => sum + slice.value,
@@ -360,11 +367,9 @@ export function DashboardAnalyticsCharts({
               return point?.day
                 ? new Date(`${point.day}T12:00:00Z`).toLocaleDateString(
                     "pt-BR",
-                    {
-                      weekday: "short",
-                      day: "2-digit",
-                      month: "short",
-                    },
+                    createdByMonth
+                      ? { month: "long", year: "numeric" }
+                      : { weekday: "short", day: "2-digit", month: "short" },
                   )
                 : "";
             }}
@@ -390,7 +395,10 @@ export function DashboardAnalyticsCharts({
           <CardHeader className="space-y-1 pb-2">
             <ChartCardTitle>Cadastros recentes</ChartCardTitle>
             <CardDescription className="text-xs leading-relaxed">
-              Novos links nos últimos {DASHBOARD_CREATED_CHART_DAYS} dias ·{" "}
+              {period.kind === "range"
+                ? `Novos links · ${period.label}`
+                : `Novos links nos últimos ${DASHBOARD_CREATED_CHART_DAYS} dias`}{" "}
+              ·{" "}
               <span className="font-medium text-primary">
                 {periodTotal.toLocaleString("pt-BR")}
               </span>{" "}
@@ -413,7 +421,7 @@ export function DashboardAnalyticsCharts({
                 config={createdChartConfig}
                 className={cn(
                   "aspect-auto h-[min(240px,42vw)] w-full max-h-[260px]",
-                  clickableClass,
+                  !createdByMonth && clickableClass,
                 )}
               >
                 {createdChartType === "bar" ? (

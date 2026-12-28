@@ -48,7 +48,10 @@ function Calendar({
         ...formatters,
       }}
       classNames={{
-        root: cn("w-fit", defaultClassNames.root),
+        root: cn(
+          "w-fit [--rdp-accent-background-color:color-mix(in_oklab,var(--primary)_12%,transparent)]! [--rdp-accent-color:var(--primary)]!",
+          defaultClassNames.root,
+        ),
         months: cn(
           "relative flex flex-col gap-4 md:flex-row",
           defaultClassNames.months,

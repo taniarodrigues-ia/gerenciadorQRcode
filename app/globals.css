@@ -725,6 +725,60 @@ html.dark[data-palette="laranja-claro"] {
   }
 }
 
+/* Telas públicas de link inativo/expirado: mesma base do app, paleta vermelha */
+.link-status-theme {
+  --background: oklch(0.995 0.01 25);
+  --foreground: oklch(0.22 0.028 27);
+  --card: oklch(1 0.006 25);
+  --card-foreground: oklch(0.22 0.028 27);
+  --popover: oklch(1 0.006 25);
+  --popover-foreground: oklch(0.22 0.028 27);
+  --primary: oklch(0.52 0.21 27.5);
+  --primary-foreground: oklch(0.99 0.01 25);
+  --secondary: oklch(0.96 0.025 25);
+  --secondary-foreground: oklch(0.32 0.07 27);
+  --muted: oklch(0.965 0.018 25);
+  --muted-foreground: oklch(0.48 0.05 27);
+  --accent: oklch(0.94 0.035 25);
+  --accent-foreground: oklch(0.32 0.07 27);
+  --destructive: oklch(0.52 0.21 27.5);
+  --border: oklch(0.9 0.03 25);
+  --input: oklch(0.9 0.03 25);
+  --ring: oklch(0.62 0.17 27);
+  --chart-1: oklch(0.72 0.19 27);
+  --chart-2: oklch(0.62 0.2 27);
+  --chart-3: oklch(0.52 0.21 27);
+  --chart-4: oklch(0.44 0.17 27);
+  --chart-5: oklch(0.36 0.12 27);
+  color: var(--foreground);
+}
+
+html.dark .link-status-theme {
+  --background: oklch(0.165 0.025 27);
+  --foreground: oklch(0.98 0.01 25);
+  --card: oklch(0.21 0.03 27);
+  --card-foreground: oklch(0.98 0.01 25);
+  --popover: oklch(0.21 0.03 27);
+  --popover-foreground: oklch(0.98 0.01 25);
+  --primary: oklch(0.66 0.19 27);
+  --primary-foreground: oklch(0.22 0.05 27);
+  --secondary: oklch(0.28 0.035 27);
+  --secondary-foreground: oklch(0.98 0.01 25);
+  --muted: oklch(0.28 0.035 27);
+  --muted-foreground: oklch(0.72 0.045 27);
+  --accent: oklch(0.32 0.05 27);
+  --accent-foreground: oklch(0.98 0.01 25);
+  --destructive: oklch(0.66 0.19 27);
+  --border: oklch(1 0.02 25 / 12%);
+  --input: oklch(1 0.02 25 / 16%);
+  --ring: oklch(0.58 0.14 27);
+  --chart-1: oklch(0.75 0.16 27);
+  --chart-2: oklch(0.66 0.19 27);
+  --chart-3: oklch(0.56 0.18 27);
+  --chart-4: oklch(0.46 0.14 27);
+  --chart-5: oklch(0.38 0.1 27);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -1,5 +1,5 @@
 export const LINKS_TABLE_COLUMNS_STORAGE_KEY =
-  "qr-links-table-column-widths:v3";
+  "qr-links-table-column-widths:v4";
 
 export type LinksTableColumnId =
   | "title"
@@ -7,6 +7,7 @@ export type LinksTableColumnId =
   | "destination"
   | "tags"
   | "expiration"
+  | "clicks"
   | "createdAt"
   | "actions";
 
@@ -22,8 +23,9 @@ export const LINKS_TABLE_COLUMN_CONFIG: LinksTableColumnConfig[] = [
   { id: "shortUrl", label: "Link curto", defaultPercent: 17, minPercent: 12 },
   { id: "destination", label: "Destino", defaultPercent: 17, minPercent: 12 },
   { id: "tags", label: "Tags", defaultPercent: 10, minPercent: 8 },
-  { id: "expiration", label: "Expiração", defaultPercent: 14, minPercent: 12 },
-  { id: "createdAt", label: "Criado em", defaultPercent: 16, minPercent: 14 },
+  { id: "expiration", label: "Expiração", defaultPercent: 13, minPercent: 11 },
+  { id: "clicks", label: "Cliques", defaultPercent: 7, minPercent: 6 },
+  { id: "createdAt", label: "Criado em", defaultPercent: 15, minPercent: 12 },
   { id: "actions", label: "Ações", defaultPercent: 7, minPercent: 6 },
 ];
 

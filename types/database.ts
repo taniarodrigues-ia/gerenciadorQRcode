@@ -20,6 +20,7 @@ export type Database = {
           is_active: boolean;
           inactive_destination_url: string | null;
           expired_destination_url: string | null;
+          click_count: number;
         };
         Insert: {
           id?: string;
@@ -31,6 +32,7 @@ export type Database = {
           is_active?: boolean;
           inactive_destination_url?: string | null;
           expired_destination_url?: string | null;
+          click_count?: number;
         };
         Update: {
           id?: string;
@@ -42,6 +44,7 @@ export type Database = {
           is_active?: boolean;
           inactive_destination_url?: string | null;
           expired_destination_url?: string | null;
+          click_count?: number;
         };
         Relationships: [];
       };
@@ -99,6 +102,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      increment_link_click: {
+        Args: { p_slug: string };
+        Returns: undefined;
+      };
       dashboard_links_created_daily: {
         Args: { p_days?: number };
         Returns: { day: string; link_count: number }[];

@@ -276,7 +276,7 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
 
   const headerCells = LINKS_TABLE_COLUMN_CONFIG.map((column, index) => {
     const isLast = index === LINKS_TABLE_COLUMN_CONFIG.length - 1;
-    const alignCenter = column.id === "actions";
+    const alignCenter = column.id === "actions" || column.id === "clicks";
 
     return (
       <th
@@ -285,7 +285,8 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
         className={cn(
           thClass,
           alignCenter && "text-center",
-          column.id === "createdAt" && "whitespace-nowrap",
+          (column.id === "createdAt" || column.id === "clicks") &&
+            "whitespace-nowrap",
         )}
         style={{ width: `${columnWidths[column.id]}%` }}
       >
@@ -385,6 +386,16 @@ export function LinksDesktopTable({ rows, className }: LinksDesktopTableProps) {
                   </td>
                   <td className={cn(tdClass, "min-w-0")}>
                     <ExpirationPill expiresAt={link.expiresAt} />
+                  </td>
+                  <td
+                    className={cn(
+                      tdClass,
+                      tdFitClass,
+                      "text-center text-sm font-medium tabular-nums text-foreground",
+                    )}
+                    title={`${link.clickCount} clique${link.clickCount === 1 ? "" : "s"} no link curto`}
+                  >
+                    {link.clickCount}
                   </td>
                   <td
                     className={cn(

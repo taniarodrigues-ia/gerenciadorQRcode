@@ -437,6 +437,44 @@ html.dark[data-palette="laranja-claro"]
   color: var(--primary);
 }
 
+/* Relevo 3D do tema só no hover do próprio elemento (ex.: rodapé do card) */
+.qr-theme-3d-on-hover {
+  border-color: color-mix(in oklch, var(--primary) 14%, var(--border));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  transition:
+    transform 0.28s ease,
+    box-shadow 0.28s ease,
+    border-color 0.28s ease,
+    background-color 0.28s ease,
+    color 0.28s ease;
+}
+
+.dark .qr-theme-3d-on-hover {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+
+.qr-theme-3d-on-hover:hover {
+  transform: translateY(-3px) scale(1.03);
+  border-color: color-mix(in oklch, var(--primary) 40%, var(--border));
+  box-shadow:
+    0 2px 0 color-mix(in oklch, var(--primary) 55%, transparent),
+    0 6px 14px color-mix(in oklch, var(--primary) 32%, rgb(0 0 0 / 0.1)),
+    0 16px 32px color-mix(in oklch, var(--primary) 24%, rgb(0 0 0 / 0.12)),
+    0 0 0 1px color-mix(in oklch, var(--primary) 18%, transparent),
+    inset 0 2px 0 rgb(255 255 255 / 0.95),
+    inset 0 -4px 8px color-mix(in oklch, var(--primary) 16%, rgb(0 0 0 / 0.08));
+}
+
+.dark .qr-theme-3d-on-hover:hover {
+  box-shadow:
+    0 2px 0 color-mix(in oklch, var(--primary) 62%, transparent),
+    0 8px 18px color-mix(in oklch, var(--primary) 36%, rgb(0 0 0 / 0.5)),
+    0 20px 40px color-mix(in oklch, var(--primary) 26%, rgb(0 0 0 / 0.45)),
+    0 0 0 1px color-mix(in oklch, var(--primary) 28%, transparent),
+    inset 0 2px 0 rgb(255 255 255 / 0.14),
+    inset 0 -4px 10px color-mix(in oklch, var(--primary) 18%, rgb(0 0 0 / 0.4));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .links-elevated-surface {
     transition:
@@ -720,7 +758,8 @@ html.dark[data-palette="laranja-claro"] {
 
   .link-grid-card:hover .qr-theme-3d,
   .app-elevated-card:hover .qr-theme-3d,
-  .qr-theme-3d:hover {
+  .qr-theme-3d:hover,
+  .qr-theme-3d-on-hover:hover {
     transform: none;
   }
 }
